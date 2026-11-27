@@ -1,0 +1,40 @@
+net,mcu_pin,mcu_port,mcu_function,chip,chip_pin,confidence
+W25Q_CS,50,PA15,GPIO out / SPI1_NSS,W25Qxx SOIC-8,1 (/CS),high
+W25Q_DO,56,PB4,SPI1_MISO,W25Qxx SOIC-8,2 (DO/IO1),high
+W25Q_DI,57,PB5,SPI1_MOSI,W25Qxx SOIC-8,5 (DI/IO0),high
+W25Q_CLK,55,PB3,SPI1_SCK,W25Qxx SOIC-8,6 (CLK),high
+LCD_RST,30,PB11,GPIO out active-low reset,LCD module,RESET,high
+LCD_CS,33,PB12,GPIO out latch,LCD module,CS,high
+LCD_CLK,34,PB13,GPIO out clock,LCD module,CLK,high
+LCD_RS,35,PB14,GPIO out RS/DC,LCD module,RS/DC,high
+LCD_DATA,36,PB15,GPIO out data,LCD module,DATA,high
+LCD_BL,21,PA5,GPIO/PWM active-high backlight,LCD module,BL,high
+RF_SCK,2,PC13,GPIO bit-bang clock,BK4819?,SCK,medium
+RF_CS,3,PC14,GPIO CS,BK4819?,SCN,medium
+RF_DATA,4,PC15,GPIO data,BK4819?,SDATA,medium
+BK1080_SCL,61,PB8,I2C1_SCL AF1 open-drain,BK1080,9 / 7,high
+BK1080_SDA,62,PB9,I2C1_SDA AF1 open-drain,BK1080,10 / 8,high
+GPS_RX,17,PA3,USART2_RX AF1,GPS module,TX,high
+UART1_TX,42,PA9,USART1_TX AF1,CPS/update,TX,high
+UART1_RX,43,PA10,USART1_RX AF1,CPS/update,RX,high
+ADC0,14,PA0,analog,,,low
+ADC1,15,PA1,analog,,,low
+ADC2,16,PA2,analog,,,low
+ADC7,23,PA7,analog,,,low
+PWM_AUDIO,20,PA4,AF4 TIM14_CH1,,,medium
+LED1,46,PA13,GPIO out (SWDIO),LED?,,low
+LED2,49,PA14,GPIO out (SWCLK),LED?,,low
+KEY_PF0,5,PF0,input pull-down,key/PTT?,,low
+KEY_PA8,41,PA8,input pull-up,key/PTT?,,low
+KEY_PA11,44,PA11,input pull-up,key/PTT?,,low
+KEY_PB0,26,PB0,input pull-up,key?,,low
+KEY_PB1,27,PB1,input pull-up,key?,,low
+KEY_PB2,28,PB2,input pull-up,key?,,low
+KEY_PB10,29,PB10,input pull-up / output,key?,,low
+KEY_SCAN_PB6,58,PB6,GPIO toggled by UI,key scan?,,low
+KEY_SCAN_PB7,59,PB7,GPIO toggled by UI,key scan?,,low
+KEY_SCAN_PF5,47,PF5,GPIO toggled by UI,key scan?,,low
+CTRL_PF9,1,PF9,GPIO out initial 1,unknown,,low
+CTRL_PA6,22,PA6,GPIO out initial 0,front-end/PA?,,low
+CTRL_PA12,45,PA12,GPIO out,TX/RX/PA?,,low
+CTRL_PF1,6,PF1,GPIO out,audio/PA?,,low

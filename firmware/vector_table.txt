@@ -1,0 +1,48 @@
+ 0 0x00 Initial SP           0x20003c70
+ 1 0x04 Reset                0x080020d5
+ 2 0x08 NMI                  0x08012f49
+ 3 0x0c HardFault            0x0800e2a1
+ 4 0x10 MemManage            0x00000000
+ 5 0x14 BusFault             0x00000000
+ 6 0x18 UsageFault           0x00000000
+ 7 0x1c Reserved             0x00000000
+ 8 0x20 Reserved             0x00000000
+ 9 0x24 Reserved             0x00000000
+10 0x28 Reserved             0x00000000
+11 0x2c SVCall               0x08015ca9
+12 0x30 DebugMon             0x00000000
+13 0x34 Reserved             0x00000000
+14 0x38 PendSV               0x08013bd5
+15 0x3c SysTick              0x08017725
+16 0x40 WWDG                 0x080020e7
+17 0x44 PVD                  0x080020e7
+18 0x48 RTC_TAMP             0x080020e7
+19 0x4c FLASH                0x080020e7
+20 0x50 RCC                  0x080020e7
+21 0x54 EXTI0_1              0x080020e7
+22 0x58 EXTI2_3              0x080020e7
+23 0x5c EXTI4_15             0x080020e7
+24 0x60 USB/UCPD             0x080020e7
+25 0x64 DMA1_Ch1             0x08005a15
+26 0x68 DMA1_Ch2_3           0x080020e7
+27 0x6c DMA1_Ch4_7           0x080020e7
+28 0x70 ADC1_COMP            0x080020e7
+29 0x74 TIM1_BRK_UP_TRG      0x08017815
+30 0x78 TIM1_CC              0x080020e7
+31 0x7c TIM2                 0x080020e7
+32 0x80 TIM3                 0x080179fd
+33 0x84 TIM6_DAC_LPTIM1      0x080020e7
+34 0x88 TIM7_LPTIM2          0x080020e7
+35 0x8c TIM14                0x080020e7
+36 0x90 TIM15                0x080020e7
+37 0x94 TIM16                0x080020e7
+38 0x98 TIM17                0x080020e7
+39 0x9c I2C1                 0x080020e7
+40 0xa0 I2C2                 0x080020e7
+41 0xa4 SPI1                 0x08015c81
+42 0xa8 SPI2                 0x080020e7
+43 0xac USART1               0x08019d39
+44 0xb0 USART2               0x08019f99
+45 0xb4 USART3_4_5_6         0x080020e7
+46 0xb8 CEC                  0x00000000
+47 0xbc AES_RNG              0x00000000

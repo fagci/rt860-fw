@@ -1,0 +1,1479 @@
+08002253  C3JQ`
+08002277  C*JQ`
+08002339  `pGL
+08002351  `pGT
+08002385  C)IIh
+0800238f  C&JQ`
+08002410  )F F
+08002445  &0 hCNJ
+08002479  CCIIy
+0800249a  ;JQy
+080024e2  )H@y
+080024e8  'H@y
+080024ff  C!IHq
+08002620  AI`1
+0800262a  ?H`0
+0800269f  |P| #$2
+08002733   DTMF Remote Kill
+08002773  F@x CHp
+080027c8  1O2H
+080027e1  ?,H&8
+080027f6  (O&H
+08002800  &O'H
+08002808  &O'H
+0800281c  #O$H
+08002832  9Ft 
+0800283c  9FD 
+08002858  9Fu 
+08002862  9FT 
+080029a1  F@x@
+08002a59  FK @
+08002a9b   UUU
+08002af1  F IQ 
+08002bae  +H@x
+08002bd6  !H@x
+08002c2b  H@x@
+08002c3b  H@x@
+08002d2c  $-6?HQZclu~
+08002d3a  MIq 
+08002d42  LIr 
+08002d4c  JIq 
+08002d54  IIr 
+08002d5e  FIq 
+08002d66  CIr 
+08002d70  AIq 
+08002d78  AIr 
+08002d82  @Iq 
+08002d8a  <Ir 
+08002d94  ;Iq 
+08002d9c  5Ir 
+08002da6  7Iq 
+08002dae  4Ir 
+08002db8  3Iq 
+08002dc0  .Ir 
+08002dca  /Iq 
+08002dd2  (Ir 
+08002ddc  *Iq 
+08002de4  &Ir 
+08002dee  "Iq 
+08002df6  %Ir 
+08002e00   Iq 
+08002e08   Ir 
+08003006  (]6(*
+08003068  )]09
+080030df  F!F@ 
+080030f4  (!Y 
+0800316f                   
+0800319e  (!Y 
+080032ef  F%F(F
+08003437  p0IHy
+08003442  /HD\ F
+08003532  %I7 
+0800362d  IHp 
+08003637  JQ\@
+080036c9  IHp 
+080036d3  JQ\@
+08003c4f  Fg `C
+08003d88  !FH 
+08003d94  !FH 
+08003d9e  !FH 
+08003ea8   F<0
+08003f24  Backing up...  
+08003f34  Please wait    
+08004007  1HCyIA
+0800401f  1HCsI@
+08004081  1HCZI@
+080040af  1HCOI@
+080040c5  1HCII@
+080040d4  AqEH
+080040dd  1HCCI@
+08004113  1HC6IA
+0800412b  1HC0I@
+080041b0  0"bC
+080041bd  ~0#ZC
+0800422e  0\.(
+08004246  0\.(
+08004258  0]8U`
+08004267  %0 8p. xU
+08004276  0\.(
+0800428a  0\08
+080042aa  1\(F
+080042af  09T<!
+08004308  (\.(
+08004320  (\.(
+08004332  (]0U`
+08004341  '0 0p
+0800435b  #"F0F
+08004368  . 0U`
+08004375  #"F0F
+08004382  ' 0U`
+0800438d  0(\0U
+080043bc  0\.(
+080043d4  0\.(
+080043e6  0](U`
+080043f5  '0 (p
+080043fb  #"F$
+0800440f  #"F(F
+0800441c  ' (U`
+08004429  #"F(F
+08004432  (]08
+08004442  (\08
+08004455  F20d!
+0800447a  " (U`
+08004485  00\(U
+08004557  H@yHr
+0800465c  )F0F
+080046fc    CI
+08004703  F@x0(
+0800470a    Hp
+0800471a  1FqC*FjC
+080047b8        
+080047c0  of startDIST:           
+080047db                   
+080047f0  GPS Failed      
+08004813   Long:           
+0800482b   Lat :           
+08004843   GPS Data Invalid
+08004877   E-N 
+08004880  E-S 
+08004888  W-S 
+08004890  W-N 
+0800489c  of start
+080048a8  of here 
+080048dc  CH-----  
+0800491c  _               
+08004957  "=I>H
+08004999  ".!,H
+080049a5  "*I*H
+080049c7  ".!!H
+08004a57         
+08004a88  ---.-----
+08004b5f   ---.-----
+08004cb8  0\.(
+08004cd9   GC0]08
+08004cf4  0\.(
+08004d08  0\08
+08004d57  ")F F
+08004d7f  #)F F
+08004e25  L$x C
+08004e2b  L pP\9(
+08004e34  P\0(
+08004e3a  P\08
+08004e42  P\F(
+08004e48  P\A(
+08004e4e  P\78
+08004e56  P\f(
+08004e5c  P\a(
+08004e62  P\W8
+08004e9e  %F0 hC
+08004ead  ~0"QC"J
+08004eb6  0")F
+08004ec1  ~0!HC
+08004ee1  Z0 hC
+08004eef  ~0"QC
+08004ef8  0")F
+08005083  F2!(F
+0800508c  2!HC
+0800509c   F20
+080050b5  ~0"PC
+080050c9  ~0"PC
+0800513d  xGx0
+080051a2  dIHp
+080051b2  `IHp`H@
+080051be  ]H@x
+080051e0  TH@xSI
+080051ec  QH@x
+0800520a  JIHx
+0800522a  BH@xAI
+0800523d  !=HAq
+08005246  ;H@x
+08005264  3HAq
+0800526b  q1H@x
+0800529b  !%HAq
+080052ca  !JQZI
+08005436  `H@x
+08005502  d!HC2I
+0800553b  ")I(H
+08005586   ,08DLT\dlt|
+080055d7   -000DBM
+08005611  "iFDH
+08005627   4I 9
+0800569f  x!I"H
+080056a8   HD}
+080056af  IHu#I
+080056ff                   
+08005714  Password:       
+08005797  xFx(
+080057fc  H]0(
+08005802  H]9(
+08005819  #XCKx0;
+08005839  #XCKy0;
+08005859  #XCKz0;
+08005984  X\e\
+080059ba  *F1F
+08005a61  @#C[L
+08005a81  @#CSL
+08005a97  XQL#@
+08005aa0  NM,]
+08005b5a  "J"K
+08005b7b  Nu]-
+08005b8f  Nu]-
+08005cbd  "PCJ
+08005d38   \`Uh
+08005d68   \`Uh
+08005e65  ~0"QCDJ
+08005f95  F8F 8
+08005f9d   xCg"
+08006071  F8F 8
+08006079   xCg"
+080060f9  F8F 8
+08006108  !"hF
+0800613e  jFP\
+08006158  jFP\
+08006172  jFP\
+08006363  F9F0F
+080065b0   ! F
+080065f4   F{0
+080066e3  HF]0F
+08006754   F{0
+08006791  $X!hF
+080067b4  RJQZ
+080067bc  jFPP+
+080067ca  NJQZ
+080067d2  jFPP 
+080067e0  IJQZ
+080067e8  jFPP
+080067f6  EJQZ
+080067fe  jFPP
+0800680c  @JQZ
+08006814  jFPP
+08006836  7JQZ
+08006840  jFPP#
+0800684e  2JQZ
+08006858  jFPP
+08006866  -JQZ
+08006870  jFPP
+0800687e  (JQZ
+08006888  jFPP
+080068a6  jFP\
+080068c4  jFQZ
+080068e6  jFQX
+080069a4   $ F 8
+08006a04  (F-0
+08006a70  *]1F
+08006aa8   "1F
+08006ab7  # "1F
+08006ba3   `C@
+08006c88  )F F
+08006c96    iF
+08006cd4                   
+08006d80   FhC
+08006dc4  )F F
+08006e00  ( D@
+08006e65  @h@M
+08006ea8  0!+H
+08006ebf  !HC'I
+08007019  xGx-H
+08007024  0!,H
+0800703b  !HC(I
+08007078   "!F
+0800709c   "!F
+0800710f  p0!]H
+08007127  !HCYI
+08007177  p0!CH
+0800718f  !HC?I
+080071ce  0!-H
+080071e5  !HC)I
+0800731f  F5H@x
+0800732a  3IHy
+08007355  q(H@x
+08007364  +====7:=
+0800753b  "#IhF
+08007555  F<!(F
+080075c0          n"
+080075db   APO Timer       
+08007617  "#IhF
+08007631  F<!(F
+0800769c          s"
+080076b7   AWU Timer       
+08007753  r'IHp'I
+080077c9  H;0@\
+0800781a  EHD| Fd!HC
+08007873   1IHt&
+0800788a  )H@}
+0800796d  ~0"PC
+080079c3   CH Alias        
+08007aab   Channel Set     
+08007b2f  ~0!HCMI@
+08007b43  ~0!HCHIA
+08007b6d  ~0!HC>I@
+08007b81  ~0!HC9IA
+08007bab  ~0!HC.I@
+08007bbf  ~0!HC)IA
+08007c01   -IH
+08007c77   CTC/DCS         
+08007c8f   RX CTC/DCS      
+08007ca4  TX CTC/DCS      
+08007cbb   # Switch Type   
+08007ce5   "IHp
+08007d89  F0"M
+08007e22  >H>I
+08007e75  "1I H
+08007eff   000.00000
+08007f0c              
+08007f2b   Remote CTC/DCS 
+08007f8b   Name/Callsign   
+08007fe7   Edit Name       
+080080a1  x)I 9
+080080a7  p&H@xHp'I
+080080bd  "$I!H
+08008171  ~0"QC.J
+08008185  ~0"QC)J
+0800819d  ~0"QC#J
+080081b1  ~0"QC
+080081cd  ~0"QC
+080081e3  ~0"QC
+08008247   Offset Freq     
+08008347  "1F@
+080083c3  ~0"QC
+0800841f   Mute Code       
+08008546  pI 1I~
+0800856d  ~0!HCfI@
+080085aa  WI 1I~
+080085cd  2QCPJ
+080085e3  ~0!HCHI@
+08008603  1HCCIA
+08008621  ~0"QC9J
+08008631  F5H 0@~
+080087ab   Scan Start      
+080087c0  Scan End        
+0800884b   Single Tone     
+08008923   FM 
+0800892b   AM 
+08008949  ~0"QC
+080089d3   TX Freq(MHz)    
+08008a62  8JPX5I
+08008a6e  3H@y
+08008a75  C1IHqHy
+08008abb  "#I$H
+08008ba7   Edit Name       
+08008cdb  ~0!HC
+08008cf3  ~0"PC
+08008d13  ~0!HC
+08008e54  |H 8
+08008e63  !xH 8
+08008e6e  vH 8
+08008f56  <I 9
+08008f64  8H 8
+08008f77  '3H 8
+08008f90  -H 8
+08009038                  l"
+0800905f                   
+08009074  Power: High     
+08009088  Power: Low      
+080090ab   Dual Standby:Off
+080090c0  Dual Standby:On 
+080090d4  TX Priority:Edit
+080090e8  TX Priority:Busy
+080090ff   Scanning        
+08009114  TX End Tone: Off
+08009128  TX End Tone: 01 
+0800913c  TX End Tone: 02 
+08009150  TX End Tone: MDC
+08009164  Extend          
+08009178  TX End Tone: GPS
+0800918f   Radio Starting  
+080091a4  Talkaround : Off
+080091b8  Talkaround      
+080091cc  Freq Inverse    
+080091f3                  
+08009204  Prohibit TX     
+08009317  Ia1J
+0800941f  ~0"QC
+08009425  JQ\H
+08009433  ~0"PC
+0800943b  TwI 9
+08009457  ~0!HC
+08009475  ~0!HC
+08009493  ~0!HC
+080094af  IHpd"
+0800957b  $'I 9
+080095eb   FIH
+08009624  Emergency Alarm 
+0800964c  TX Limited      
+08009660  Send Single Tone
+08009683   VOX : Off       
+08009698  VOX : On        
+080096bf   RX Demod : FM   
+080096d4  RX Demod : AM   
+080096e8  RX Demod : SSB  
+08009727  ~0#ZC
+080097d5  #1=LZfs
+08009959  H<0Dv
+080099d4  nH|0
+080099ee  hH|0
+08009a22  [H|0
+08009a30  WH70Dp
+08009a3c  TH70
+08009a62  KH|0
+08009a70  GH70Dq
+08009a96  >H|0
+08009aa4  :H70
+08009ab0  7H70
+08009adb  ~0"QC@J
+08009b0c   H|0
+08009bb7   Cannot be set!  
+08009bcc  Single display  
+08009bf8  is out of range 
+08009c0c   Resulting freq 
+08009cf7  '+17;?CGKOSW[_cgl
+08009d55  Ht0Dq
+08009d71  Ht0DtM
+08009d91  Ht0Du=
+08009db1  Ht0Dv-
+08009e05  Ht0Dr
+08009e0d  Ht0Dp
+08009e47  ~0!HC~I@
+08009e67  ~0"QCvJ
+08009e70  HqvH
+08009e7f  ~0!HC
+08009e9d  ~0"PCiJ
+08009ebb  ~0!HCaIA
+08009ed2  `JQZ
+08009ee1  ~0"QCXJ
+08009f01  ~0!HCPIA
+08009f16  8C@I
+08009f22  0"QCHJ
+08009f2e  Hq:H
+08009f35  ~0!HCCI@
+08009f49  ~0"QC>J
+08009f65  ~0"QC7J
+08009f75  ~0!HC
+08009f8f  ~0"QC,J
+08009fab  ~0"QC%J
+08009fc1  ~0!HC I@
+08009fe1  ~0"QC
+0800a058  0!HC
+0800a073  ~0"PC
+0800a08f  ~0!HC
+0800a0b3  ~0"QC
+0800a0d1  ~0!HC
+0800a0eb  ~0"QC
+0800a0ff  ~0!HC
+0800a11d  ~0"QC
+0800a133  ~0!HC
+0800a14f  ~0"PC
+0800a16b  ~0!HC
+0800a18f  ~0"QC
+0800a1ad  ~0!HC
+0800a1c7  ~0"QC
+0800a1ea  d!HC
+0800a21b  ~0"PC
+0800a233  ~0!HC
+0800a24d  ~0"QC
+0800a269  ~0"PCyJ
+0800a281  ~0"PCsJ
+0800a291  ~0!HCoI@
+0800a2ab  ~0"QChJ
+0800a2bb  ~0!HCdI@
+0800a2d3  ~0"QC^J
+0800a2e3  ~0"PCZJ
+0800a2f3  ~0"PCVJ
+0800a303  ~0!HCRI@
+0800a31d  ~0"QCLJ
+0800a32d  ~0!HCHI@
+0800a345  ~0"QCBJ
+0800a355  ~0"QC>J
+0800a371  ~0"QC7J
+0800a385  ~0"QC2J
+0800a39d  ~0"QC,J
+0800a3b1  ~0"QC'J
+0800a3cd  ~0"QC J
+0800a3e3  ~0"QC
+0800a3ff  ~0"QC
+0800a419  ~0"QC
+0800a473  ~0"PC
+0800a497  ~0"QC
+0800a4ab  ~0"QC
+0800a4c7  ~0"QC
+0800a4e1  ~0"QC
+0800a515  ~0"PC
+0800a52d  ~0"PC
+0800a573  &+Hy
+0800a58b  F< EC
+0800a59c  < EC
+0800a5cf  F< EC
+0800a5e0  < EC
+0800a6ec  +CMPV\^H@0
+0800a72c  OH@0
+0800a740  JH@0
+0800a770  >H@0
+0800a78a  8H@0Du
+0800a796  5H`0
+0800a7cd  ")I;H
+0800a832  %H@z
+0800a83a  /I"H
+0800a883   00/00/00 00:00:00
+0800a8cf                   
+0800a8e4  Radio Starting  
+0800a8fc  Hr%H
+0800a931  He8@\
+0800a957  ~0#ZC
+0800ab0e  +H 0
+0800ab18  (H;0@\
+0800ac8f  !HC'I
+0800aeba   000$(
+0800b277        0
+0800b283   +     
+0800b28f   -     
+0800b383   0.5K
+0800b38f   1.0K
+0800b398  1.2K
+0800b3a0  2.2K
+0800b3a8  3.0K
+0800b3b0  4.0K
+0800b412  (HFx(H
+0800b44c   "!F
+0800b4bb                   
+0800b4d0  No Available CH 
+0800b510     Please Wait  
+0800b524    Reset Radio   
+0800b787  IIxH
+0800b883   DCWH
+0800b88c  @\0(
+0800b895  0@\9(
+0800b8a4  @\08
+0800b8ba  +!IH
+0800b8c8  IHAq
+0800b8d2  -!CH
+0800b8e0  CHAq
+0800b970  3HAq
+0800b9ff                   
+0800ba14  Direction 
+0800ba20  Up  
+0800ba28  Direction 
+0800ba34  Down
+0800bad5  FHp0I
+0800baf3  IHp*I
+0800bb13  IHpA!
+0800bb7b   Scanning......  
+0800bc03   AGC
+0800bc0b     0
+0800bc39  F%0&!
+0800bcd7   0  
+0800bcdf   +  
+0800bce7   -  
+0800bddd  !(/6=
+0800be5b      1K
+0800be67      5K
+0800be70    10K
+0800be78    50K
+0800be80   100K
+0800be88   500K
+0800be90  1000K
+0800be98     9K
+0800bfc9  ~0"QC"J
+0800c04f  IHpp
+0800c116  @!IH
+0800c11e   !HH
+0800c339  \(Fi
+0800c354  0"(Fi
+0800c401  \(Fi
+0800c41e  0"(Fi
+0800c601   pGH)
+0800c61b  JP\?)
+0800c643  FpGH
+0800c668  .F0 pC
+0800c674  0!aC
+0800c67c  0"1F
+0800c684  0 `C
+0800c696  0!aC
+0800c6ae  0!aC
+0800c6ee  ~IH{
+0800c6f7  C|I@
+0800c7f3  !<H`0Ap
+0800c836  ,I@1H~
+0800c843  `(I@1
+0800c851  `%I@1H
+0800c85f  `!I@1
+0800c878  d!HC$I
+0800c881  I`1H~
+0800c8bf  H@0@}
+0800c8dc   ")F
+0800c94f  p%Fh
+0800c95a   ")F
+0800ca55  &uI`
+0800ca77  &oI`
+0800ca99  &kI`
+0800cabb  &cI`
+0800cadd  &]I`
+0800caff  &UI`
+0800cb21  &FI`
+0800cb43  &BI`
+0800cb65  &=I`
+0800cb87  &6I`
+0800cba9  &/I`
+0800cbcb  p7Fp GC 7p"9F&H
+0800cbe7  0@]#I
+0800cbed  p!H 0@]!I
+0800cbf9  H00@] I
+0800cc03  H@0@]
+0800cc0d  HP0@]
+0800cc17  H`0@]
+0800cd87  \(Fi
+0800cd8e  8I.1
+0800cdca  )I!1
+0800cde8  !I!1
+0800cdf9  x1(-
+0800ce1d  I!1hF
+0800ce5c               
+0800ce94   #K 
+0800cee4  pG2H
+0800cfe2  0!aC
+0800cff2  0!aC
+0800d00d  !0"QC
+0800d01e  0 `C
+0800d02a  0 `C@
+0800d034  0 `CA
+0800d048  0 `C
+0800d060  0!aC
+0800d070  0!aC
+0800d089  !0"QC
+0800d09a  0 `C
+0800d0a6  0 `C@
+0800d0b0  0 `CA
+0800d0c4  0 `C
+0800d0dc  0!aC
+0800d0ee  0!aC
+0800d107  !0"QC
+0800d11a  0 `C
+0800d126  0 `C@
+0800d130  0 `CA
+0800d144  0 `C
+0800d161  p@8Ew
+0800d1f6  |He0@
+0800d200  xH@8
+0800d20a  0 `CtI@
+0800d21c  qH 8
+0800d226  oH@8
+0800d249  ".!vH
+0800d255  "tIbH 8
+0800d268  ^H 8
+0800d273  "lI[H 8
+0800d294  SH 8
+0800d29f  "aIPH 8
+0800d2c9  ".!VH
+0800d2d5  "TIBH 8
+0800d2fc  0 `C7I@
+0800d331  ".!<H
+0800d33d  ":I(H
+0800d350  $H@8
+0800d37d  ".!)H
+0800d3bb  0`C2I@
+0800d3db  0`CU
+0800d3eb                   
+0800d400         
+0800d408  CH MODE         
+0800d41c  CH    
+0800d42b   CH-
+0800d430                   
+0800d444  VFO MODE        
+0800d458  VFO   
+0800d460    VFO MODE-A    
+0800d474    VFO MODE-B    
+0800d506  0 `C
+0800d5fc  0 `C
+0800d65b  He8A\
+0800d67d  H 0At
+0800d6a4  }H 0@|
+0800d6b7   0!HCxI@
+0800d6ca  tH20
+0800d6d4  qH 0@|
+0800d6e5  1mH20
+0800d6fc  fIe9Q
+0800d715  "_I`H20
+0800d72d  ".!XH
+0800d739  "VIWH20
+0800d751  ".!OH
+0800d75d  "MINH20
+0800d76a  LH 0@|
+0800d77d   0!HCGI@
+0800d790  BH20
+0800d79a  @H 0@|
+0800d7bf  1HC1IA
+0800d7e1  1HC(I@
+0800d86e  0 `C
+0800d880  0 `C
+0800d8b6  0 `C
+0800d8ea  0 `CxI@
+0800d916  0 `CmI@
+0800d941  "jIaH
+0800d975  "^ITH
+0800d982  0 `CRI@
+0800d9a6  N QI
+0800d9ae  I OI
+0800d9d5  xHpD 
+0800d9f1  ">I5H
+0800da25  "2I(H
+0800da32  0 `C&I@
+0800da56  N %I
+0800da5e  I #I
+0800da85  xHpD 
+0800da98  0 `C
+0800dad3   SSB
+0800dae4  MUT  
+0800daf3   ENC  
+0800db21  rpGl"
+0800db85   "$&(+
+0800dcff  y<);
+0800de13  FIxI
+0800de6b  FIxI
+0800df06  &F0 pC
+0800df12  0!aCUJ
+0800df1a  0"1F
+0800df22  0 `CQI@
+0800df36  0!aCLJ
+0800df50  0!aCEJ
+0800df72  0!aC=J
+0800df84  0!aC8J
+0800dfa4  2H@\
+0800dfac  0"bC.K
+0800dfd8  0!aC#J
+0800dfe6  #IHC
+0800dfeb  F0 `C
+0800dffc  0!aC
+0800e00b  F0 `C
+0800e022  0!aC
+0800e02a  0"1F
+0800e0a2  !F(F
+0800e149  1aCJJ
+0800e15d  0`CEIA
+0800e17d  0`C=IA
+0800e193  0`C8I@
+0800e1b3  0`C0I@
+0800e1c7  C!F8F
+0800e283  F%Fh
+0800e30c  T\0,
+0800e312  T\9,
+0800e318  T\0< 
+0800e320  T\A,
+0800e326  T\F,
+0800e32c  T\7< 
+0800e334  T\a,
+0800e33a  T\f,
+0800e340  T\W< 
+0800e39d  F@x@
+0800e403  F@x@
+0800e42b    pep
+0800e433   `u u
+0800e463  ! F"0
+0800e52c        
+0800e534            
+0800e562  p]`Uh
+0800e5c3  ` F00
+0800e5fd  !)HAt
+0800e61f    I 9
+0800e687   ----
+0800e6a7   CH-----         
+0800e766   F00
+0800e7af   -----
+0800e7e6   F00
+0800e82f   ---
+0800e884  0!xH
+0800e895  T F00
+0800e8cf  "hIjH
+0800e902  0"XH
+0800e90f  pXHBT F00
+0800e925  pSHBT
+0800e94d  "IIJH
+0800e99a  0!2H
+0800e9ab  T F00
+0800e9d3  "'I)H
+0800ea18   F00
+0800ea6b   ---.--
+0800ea7f   --.---
+0800ea88  ----
+0800ea90        
+0800eab4   F00
+0800eb17    IHq
+0800eb83   ---.-----       
+0800ebbd  ` F00
+0800ebe5  "&I'H
+0800ebee  'IHy
+0800ec77       
+0800ecb1  ` F00
+0800ecfb   ---
+0800ed2d  ` F00
+0800ed9f   ---.-----
+0800eddd  ` F00
+0800ee27   ----
+0800ee82   \`Uh
+0800eea8   \`Uh
+0800ef10  E]ETM
+0800f02e  #11(+,1
+0800f0af                   
+0800f0cc  DTMF
+0800f603   STEP
+0800f638  >H@}
+0800f708  LONG:            
+0800f71c  LAT :            
+0800f841  x@:P
+0800f8a2  qH@8
+0800f8b6  lH@8
+0800f8c1  #iJ :
+0800f8d0  eH@8
+0800f8db  #bJ :
+0800f8ef  #]J :
+0800f915  #TJ :
+0800f93a  LH@y
+0800f942  IH 8
+0800f956  DH 8@|
+0800f974  <H 8@|
+0800f9c3   (K@;
+0800f9dd   "K+;
+0800fa90  1HC8
+0800faa4  ,HC8
+0800fab1  #)J#:
+0800fac5  #$J#:
+0800fb5f  $?H@~
+0800fb68  >H@y
+0800fbc4  'H@x
+0800fd43   Model:RT860_1.09
+0800fd6d  # "7!
+0800fd79  # "|!
+0800fd85  # "+!
+0800fde8  MH@x
+0800fdf1   LK[
+0800fe37   :K!3
+0800fe49   6K(3
+0800fe5a  1H@y
+0800fe63   /K63
+0800fe7c  )I@1
+0800fe88  &I@1
+0800fe94  #H@0
+0800fea5  H@0@y
+0800feb3  H@0@y
+0800fec3  FP0Q!
+0800fed1  #(")F
+0800fee3  FP0Q!
+0800fef1  #"F)F
+080101f8  ,H'0Bx
+080102c4        
+08010300  |H@x
+08010308  yH@x
+08010384  [HCzaJ
+08010392  WH@y
+080103dc  EHC{OJ
+0801065f  F&F"H
+080106f7  F%F!H
+080108c0  8F00
+080109ef  FMCo
+080109f9  FMCEC,C
+08010a15  FMCo
+08010a1f  FMCEC,C
+08010a31  FMCo
+08010a3b  FMCEC,C
+08010a55  FMCMCMC/
+08010a63  FMCMCMCEC,C
+08010a94  lC|C CPb
+08010abf  FgC=CU`
+08010b15  apG0
+08010b1d  FLCe
+08010b27  FLCTC#C
+08010b70  8Ch`,H
+08010b7f  !-1yC
+08010b97  C(b#H
+08010c51  `pG>
+08010c6d  hjh F
+08010c8c  (h!h
+08010ca6  (i!h
+08010cd9  FHi@"
+08010ced  "P@P@pG
+08010d3c   ` h
+08010d44  ```h
+08010d75  h@$ @
+08010d8f  i CLi C
+08010da5  M,@ C
+08010db1  CLi$
+08010db6   CP`\
+08010e07  `pGAl
+08010e11  CAdpG
+08010e4b  CLh C
+08010ead  $ CPa
+08010ef0  )F0F
+08010efc  )F0F
+08010f08  )F0F
+08010f14  )F0F
+08010f35  aAi*"
+08010f3b  CAapG
+08010fdc  `iii
+08010ffd  '1F(F#h
+0801106c  d!HC0
+080110a6  d!HC0
+080110fc  d!HC0
+08011134  d!HC0
+080113ce  #'2<FP
+080114ab  #/;KWcp|
+080114ef  !}H@}
+08011557  !cH@~+#
+0801156f  !]H@
+080115b9  !KH 0
+080115d3  !DH 0@~
+0801161d  !2H@0
+08011637  !+H@0@~
+08011650  %H@0
+08011698                   
+080116af                   
+080116d4  Menu            
+080116f0  Basic Set       
+08011708  Key Define      
+08011720  Analog Set      
+08011734  Zone Set        
+0801174c  Radio           
+08011764  Time Manage     
+0801177c  Extended        
+08011794  Voice Prompt    
+080117a8  Key Beep        
+080117c0  Lock Timer      
+080117d4  Brightness      
+080117e8  Backlight       
+080117fc  Light Timer     
+08011810  Menu Exit       
+08011824  State Timer     
+08011838  Dual Standby    
+08011850  TX Priority     
+08011868  Freq Step       
+08011880  Talkaround      
+08011898  Save Mode       
+080118b0  Scan Mode       
+080118c8  Scan Direction  
+080118dc  Scan Dwell      
+0801193f  H`0@
+08011aaf  "/<IVer
+08011c90  +*)('&%$#"! 
+08011cf0  Scan Return     
+08011d08  Alarm Type      
+08011d20  Main PTT TX     
+08011d38  Dual Display    
+08011d50  Area A Mode     
+08011d68  Area A Show     
+08011d7c  Area A Zone     
+08011d90  Area B Mode     
+08011da4  Area B Show     
+08011db8  Area B Zone     
+08011dcc  Save CH         
+08011de0  Delete CH       
+08011df4  LCD Contrast    
+08011e0c  Freq Input      
+08011e24  Reverse CH Dir  
+08011e3c  Initialization? 
+08011e54  Version         
+08011e6b   Second PTT      
+08011e84  Side Key 1 S    
+08011e98  Side Key 1 L    
+08011eac  Side Key 2 S    
+08011ec0  Side Key 2 L    
+08011ed4  Alarm Key 2 S   
+08011ee8  Alarm Key 2 L   
+08011efc  0 Press Long    
+08011f10  1 Press Long    
+08011f24  2 Press Long    
+08011f38  3 Press Long    
+08011f4c  4 Press Long    
+08011f60  5 Press Long    
+08011f74  6 Press Long    
+08011f88  7 Press Long    
+08011f9c  8 Press Long    
+08011fb0  9 Press Long    
+080121e4  *.@Th|
+08012213  ~0"PC
+08012241  ~0"PC
+08012265  ~0"PC
+0801228d  ~0"PC
+080122b5  ~0"PC
+080122dd  ~0"PC
+08012301  ~0"PC
+08012327  ~0"PC
+08012353  ~0!HC
+0801236b  ~0!HC
+080123ac  SQ Level        
+080123c8  TX Start Tone   
+080123e0  TX End Tone     
+080123f4  MIC Gain        
+08012408  SPK Gain        
+0801241c  Glitch TH       
+08012434  Detect Range    
+0801244c  Repeater Delay  
+08012460  DTMF Delay      
+08012478  DTMF Interval   
+0801248c  DTMF Duration   
+080124a4  DTMF Mode       
+080124bc  DTMF Select     
+080124d0  DTMF Display    
+080124e4  DTMF TX Gain    
+080124f8  DTMF RX TH      
+0801250c  DTMF Control    
+08012520  Time Calibrate  
+08012534  RSSI Refresh    
+08012548  VOX             
+0801255c  VOX Delay       
+08012570  VOX TH          
+08012584  Short Tail      
+080125a4  DCS Enrcypt     
+080125bc  Band Width      
+080125d4  Tail Tone       
+080125ec  Scrambler       
+08012604  Busy Lock       
+0801261c  TX Power        
+08012634  Scan Add        
+0801264c  TOT             
+08012664  Set Offset Freq 
+08012683  ~0!HC
+08012699  ~0!HC
+080126df  ~0"PC
+08012879  #{J{I
+080128a6  ,7DR
+080128ab  !@H@0
+080128c5  !:H@0
+080128e1  !3H@0
+08012911  !'H@0@}
+0801292b  ! H`0
+080129bc  Offset Dir      
+080129d4  AM/FM RX        
+080129f8  RX Standby      
+08012a0c  Channel List    
+08012a20  APO             
+08012a34  AWU             
+08012a4c  GPS             
+08012a6f   GPS On-off      
+08012a88  GPS Baudrate    
+08012aa0  UTC Zone        
+08012ab7   PC Monitor      
+08012ad0  GPS Format      
+08012aec  Set As Current? 
+08012b21  "NILH
+08012b2c  "FKIIH
+08012b3c  FHF}
+08012b41   EIHu
+08012b58  AH@x
+08012bae  3HAq
+08012bda  !H@x
+08012c6b       
+08012f0a  `]*(
+08012f25  ]G@p
+08012ff1  H;0@\
+08013049  H;0@\
+08013097  H@0Av
+080130a1  H@0Av
+080130c3  H;0@\
+080130f7  JQZI
+0801319a  zI 1
+080131a4  wI;1
+080131b2  tH 0
+080131bc  qH;0
+080131d0  lI 1
+080131da  jH 0
+080131fc  aI 1
+08013206  _I;1
+08013222  XH@0
+08013234  SH^0
+08013246  OH^0
+08013311  H@0Av
+0801331b  H@0Av
+0801333b  H;0@\
+08013373  H^0Fx/
+080133fe  1F8F
+08013417   FC`
+0801343e   Fp&
+0801345a  Nh0C
+080134df  C b&j`h
+08013503  F0F !
+08013545  F0F@!
+080135b0   Fp&
+080135d3  CNh6
+08013699  CNh6
+080136ef  FiH@x
+08013733  qXH@x
+08013755  tPJR
+08013796  @H@x
+080137fc  &H@x
+0801380a  $6666036
+080138b9  $,F$
+0801393d  ^gpy
+08013ba1  F !hF
+08013c76  1F F
+08013c9c  *F1F F
+08013cac  *F1F F
+08013cba  *F1F F
+08013ce1   hu F
+08013d32  !F0F
+08013d58   F00
+08013da3   xu0F
+08013dec  - `Uh
+08013e01  "!F'H
+08013e2c  0F00
+08013e58  - `Uh
+08013eb7  F`x@
+08013ece  9F F
+08013f15  " !8F
+08013f6a  1F8F
+08013fb6  $).3 z
+08013fc4   zA0@
+08013fce   zD0@
+08013fd8   zG0@
+08013fe2   zJ0@
+08013fec   zM0@
+08013ff6   zP0@
+08014000   zT0@
+0801400a   zW0@
+08014016  )F8F
+0801402a  9F F
+08014053  q&u3
+08014063  %+17=
+08014076  (FA0
+08014082  (FD0
+0801408e  (FG0
+0801409a  (FJ0
+080140a6  (FM0
+080140b2  (FP0
+080140be  (FT0
+080140ca  (FW0
+080140d9  ")F8F
+080140f7    ud"
+080141c1  JPX)F
+080143ab  F@xa
+0801442c  (!Y 
+08014436  _H@x
+08014458  VIIx
+0801448a  JIIx
+08014496  OIHsKH
+080144aa  JH@{#(
+080144cb  %>H@~
+0801451b  p4I*H
+08014541  p6I H
+08014562  As!H
+08014595  p)H)I
+080145d7   Calibration OK! 
+080145f4                  
+08014608  DTMF Remote Stun
+08014624  DTMF Wake up    
+0801474c  !%!!
+08014802  6IHp
+0801481d  pd! F
+0801483c  'IHp
+0801486b  pd! F
+080149bf  H{0@\
+080149d1  JQZI
+08014a71  !>H 0Aw
+08014a85  q9H`8
+08014a91  !6H`8
+08014a97  r4H 0@x
+08014aa3  !1H 0Ap0H
+08014ab7  v,H^8
+08014ac4  )I^9
+08014ace  'HT8
+08014adc  #HT8
+08014aea   HT8
+08014b53  H 0@
+08014bc8  )H@x
+08014bd7   %IHp
+08014be1  yvy?
+08014be6  7C;F!N
+08014bed  x1y7z
+08014bf6  7C8F
+08014c0f  yvy?
+08014c14  7C;F
+08014c1b  x1y7z
+08014c24  7C8F
+08014c77   Exiting         
+08014c8c  Radio Error     
+08014e30  Recovering...  
+08014e40  Please wait    
+08015b9d  $"!4H
+08015bd4  'H@i
+08015ca7   pGp
+08015caf  F%F0 hC
+08015cc0  0")F0F
+08015d61  F%Fm
+08015d70   ")F0F
+08015da3  ".I F
+08015de5  1 F!0
+08015e01  |`p%p
+08015e0c   F(0
+08015e37                   
+08015e4c  GPS Failed      
+08015e67   00000000
+08015e77   Set Start Point 
+08015e8f  F%F0 hC
+08015ea0  0!aC
+08015ea8  0")F
+08015ec1  F%Fh
+08015ed3  2)F0F
+08015ee9  F&Fp
+08015f34  .F0 pC
+08015f41  "1FhF
+08015fc3                   
+08015fd8  CH Full         
+080160ab  F xC
+0801618b  L"TD
+080162ca  'K'J
+080162f0  !K"J
+08016383   Area A MDC:     
+08016398  Area B MDC:     
+080163ac  Area A DTMF:    
+080163c0  Area B DTMF:    
+08016454   C*I
+08016635  ".!"H
+08016641  " I H
+080166f7  F x08
+080166fd  !HCax09@
+08016715  x09@
+0801671c  hFAp y08
+08016725  !HCay09@
+0801673d  y09@
+08016747  p z08
+0801674d  !HCaz09@
+08016765  z09@
+0801676c  hFAq
+0801677a  hF@x
+08016782  hF@x
+080167ba  hF@y;(
+0801689a  QH'0
+080168b1  "QIJH
+080168bc  'F0 xC
+080168c9  "9FhF
+08016949  "+I$H'0
+08016954  'F<F0 xC
+08016963  "9FhF
+08016999  H 0Aq
+080169b3  H 0Aq
+080169cb  H 0Aq
+080169e3   CH-             
+080169fb      Y
+08016a04     N
+08016a40  2 7I
+08016a85  "/I+H
+08016a92  i "I
+08016aaa  N %I
+08016ab2  I #I
+08016adb  xHpD 
+08016b23   Off             
+08016b47                   
+08016b5f   # Switch Type   
+08016b79  $ "8
+08016b8b  t<HD
+08016b98   "!FhF
+08016ba2  hF@z
+08016bc7  "4I.H
+08016bfa   "!FhF
+08016c04  hF@z
+08016c4d  H 0Aq
+08016c60                                  
+08016c87   CH000-Invalid   
+08016d23  H 0Aq
+08016d63                   
+08016d9a  2H'0
+08016db6  6H@x0(
+08016dd3  ".II
+08016e15  H@x0(
+08016e51  H 0Aq
+08016e67                   
+08016e7c                   
+08016eff  H 0Aq
+08016f10                  
+08016fdb      
+08016feb          
+08017064  $$$$$
+080170df  FP0Q!
+080170eb  qd DC
+080172bb  xkII9
+0801731f  c+C~
+0801733c  ZJPP
+0801737a  KJPPh
+0801740b  q9I8HAq
+0801743f                   
+08017454  FM RX           
+0801746f   AM RX           
+08017488  SSB RX          
+080174ab   Clear All Limit 
+080174c3   Monitor Mode    
+080174d8  Scan Mode       
+080175fe  T\0,
+08017604  T\9,
+0801760b  $`CT\0< 
+08017616  T\-,
+0801763f  xBx0:
+08017649  x0:JpJx
+08017651  #ZCJpKx
+08017677  pBz0:
+0801769f  yB{0:
+080176a9  {0:JqJy
+080176b1  #ZCJqKy
+080176be  JqpG
+080177c7  PPower Off
+080177dd  H@h@
+08017821  !H@H@
+08017831  @H@H@
+08017a0b  !H@H@
+08017a1b  @H@H@
+08017b52  0H@x
+08017c64  d  I
+08017cb6  IiA@
+08017d13  00$'*!-0
+08017df3  w=HAx=H
+08017e1d   7IHr7H
+08017e48  < /I
+08017f0b                   
+08017f20  Please Charge!  
+08017fd9  ".DD478(>D
+08018083                   
+08018098  DTMF Remote Stun
+0801830e  fH 8
+08018321  paH 8
+0801833a  [I 9
+08018344  XH 8
+08018356  TH 8
+0801836a  OI@9
+08018398  CI 9
+080183a2  AH 8
+08018434  DH@|
+08018488  /H@|
+080184bb                   
+080184d0  DTMF Remote Stun
+0801851b                  
+0801852c  Prohibit TX     
+08018642  )JQzRz
+080187d0  HqHy
+0801885b  t>I=H
+08018875  "8I:H
+0801895b   MUT:
+08018967   NO CTC/DCS  
+08018978  CTCSS:      
+08018988  DCS:D   N   
+08018a55  "KIKH
+08018a5e  .!IH
+08018a75   EIHp?H
+08018a89  '/7?GOW_
+08018c77                   
+08018c8c  Staring Radio   
+08018d2d  ".!6H
+08018d39  "4I2H
+08018d59  ".!+H
+08018d65  ")I'H
+08018dff         
+08019184  d!HC
+08019343  !HC7I
+08019352  0H 0
+08019388  "H 0
+08019623  "~I}H
+0801966c  rJQX
+08019687  FP0Q!
+080196ad  ".![H
+080196b9  "YIWH
+080196c9  qHq[H
+0801972e  d!HCFI
+0801975a  d FC2H
+08019761  xFC;H
+0801976a  Q!.H
+08019798  /I7 
+080197aa  ,I0 
+080197fe   ,08DLT\dlt|
+08019878   HDy
+08019882  <! F
+08019893  `;, 
+08019898  <! F
+08019a77  !Q^pJ
+08019b50  `!=J
+08019b83  !AV3H
+08019bb8  d!HC'I
+08019bdd  "$I"H
+08019c20  xsnid_ZUPKFA<72-(#
+08019c63   -000DBM
+08019c9a  00 p(x
+08019ca6  01aphx
+08019cbe  01!q
+08019ce2  00`r
+08019cfa  00 s(y
+08019d06  01ashy
+08019d1e  01!tp
+08019d24  00/00/00 00:00:00
+08019d5c  ~H@h
+08019d6f  `{HDT{H
+08019e3b  `HH@{#(
+08019e7c  8JQ\
+08019e9b  x4(H
+08019f0c   IH{
+08019f74  PC Programing 
+08019fba  jH@h
+0801a01e  SJP\
+0801a02f  \*(*
+0801a04e  GH@yC(
+0801a072  >H@yA(
+0801a095  \*(b
+0801a0d6  %H@yC(
+0801a0f7  H@yA(
+0801a2f7  "P@P@
+0801a42e  *F1F8F
+0801a798  pGpG
+0801a89e  0DXl
+0801a930  #')+,59:;<LMNRUYZ\cejmnruz|
+0801a970  %&*,-2456CFNSVZfu
+0801a995  (2<Fdx
+0801a9b6  0DXl
+0801a9e2  0DXl
+0801aa3a  0DXl
+0801aaf3  (((((
+0801ac0e  @|<@
+0801acee  @` 0
+0801ad39  0000000000
+0801ad50   @@@@@@ 
+0801ad5e  3333333333
+0801ae39  888888<xp
+0801ae4b  pp8<88888
+0801aeb6  ~<<~
+0801aebf  r<<B
+0801af2a  ?  ?
+0801af2f  ?     ?
+0801af62  .''&
+0801afd2  ==aM
+0801affc  00?C
+0801b019  =X[["
+0801b088  xC22
+0801b099  =?;;
+0801b0bc  @@4y
+0801b0ce  ww{Cpp
+0801b2e4  S0 S1 S2 S3 S4 S5 S6 S7 S8 S9 +10+20+30+40+50+60+70+80+90Basic Set     01Key Define    02Analog Set    03Channel Set   04Zone Set      05Radio         06Time Manage   07Extended      08Name/Callsign 01Voice Prompt  02Key Beep      03Lock Timer    04Brightness    05Backlight     06Light Timer   07Menu Exit     08State Timer   09Dual Standby  10TX Priority   11Freq Step     12Talkaround    13Save Mode     14Scan Mode     15Scan Direction16Scan Dwell    17Scan Return   18Alarm Type    19Main PTT TX   20Dual Display  21Area A Mode   22Area A Show   23Area A Zone   24Area B Mode   25Area B Show   26Area B Zone   27Save CH       28Delete CH     29Instruction   30LCD Contrast  31Freq Input    32Reverse CH Dir33Scan Start    34Scan End      35Initialization36Version       37Second PTT    01Side Key 1 S  02Side Key 1 L  03Side Key 2 S  04Side Key 2 L  05Alarm Key 2 S 06Alarm Key 2 L 070 Press Long  081 Press Long  092 Press Long  103 Press Long  114 Press Long  125 Press Long  136 Press Long  147 Press Long  158 Press Long  169 Press Long  17SQ Level      01TX Start Tone 02TX End Tone   03Single Tone   04MIC Gain      05SPK Gain      06Glitch TH     07Detect Range  08Repeater Delay09DTMF Delay    10DTMF Interval 11DTMF Duration 12DTMF Mode     13DTMF Select   14DTMF Display  15DTMF TX Gain  16DTMF RX TH    17DTMF Control  18Time Calibrate19RSSI Refresh  20VOX           21VOX Delay     22VOX TH        23Short Tail    24CTC/DCS       01RX CTC/DCS    02TX CTC/DCS    03Set TX Freq   04DCS Enrcypt   05Mute Code     06Band Width    07Tail Tone     08Scrambler     09Busy Lock     10TX Power      11Scan Add      12TOT           13CH Alias      14Offset Dir    15Offset Freq   16RX Demod      17RX Standby      Channel List    APO           01APO Timer     02AWU           03AWU Timer     04System Time   05Clock 1 Type  06Clock 1 Timer 07Clock 2 Type  08Clock 2 Timer 09Clock 3 Type  10Clock 3 Timer 11Clock 4 Type  12Clock 4 Timer 13GPS           01Edit Name     01Select CH     02
+0801bacd  GPS On-off    01GPS Baudrate  02UTC Zone      03PC Monitor    04GPS Format    05Azimuth       06Edit Name     01Set As Current02
+0801bb6d  Off             On              Dual            Single          6 digits        8 digits        Edit            Busy            0.25K           1.25K            2.5K              5K           6.25K             10K           12.5K             20K             25K             50K            100K            500K              1M              5M           8.33K             Off             5 S            10 S            15 S            30 S            45 S            60 S            75 S            90 S           105 S           120 S           135 S           150 S           165 S           180 S           195 S           210 S           225 S           240 S           255 S           270 S           285 S           300 S           315 S           330 S           345 S           360 S           375 S           390 S           405 S           420 S           435 S           450 S           465 S           480 S           495 S           510 S           525 S           540 S           555 S           570 S           585 S           600 S           Off             Talkaround      Invert Freq     Off             1 : 1           1 : 2           1 : 3           CO              TO              SE              Up              Down            Original CH     Current CH      Local Alarm     Remote Alarm    Local + Remote  Area A          Main Area       Freq Mode       CH Mode         Zone Mode       Show CH No.     Show Freq       Show Alias      RT-860 V1.09    2025-07-17      No              Yes             None            Monitor         H/L Power       Dual Standby    TX Priority     Scanning        Backlight On-offRoger Beep      Radio           Talkaround      Alarm           Freq Detect     CTC/DCS Scan    Send Single ToneStatus Query    RX Demodulation Spectrum        SQ              Freq Step       Save CH         VOX             Deep Sleep      NOAA Mode       GPS             Channel Show    Zone Selection  Off             Roger Beep 1    Roger Beep 2    Send Radio Name Send GPS        18-64  MHz      64-136 MHz      136-174 MHz     174-240 MHz     240-320 MHz     320-400 MHz     400-480 MHz     480-560 MHz     560-620 MHz     840-920 MHz     920-1000 MHz    Off             100 ms          200 ms          300 ms          400 ms          500 ms          600 ms          700 ms          800 ms          900 ms          1000 ms         1100 ms         1200 ms         1300 ms         1400 ms         1500 ms         1600 ms         1700 ms         1800 ms         1900 ms         2000 ms         30 ms           40 ms           50 ms           60 ms           70 ms           80 ms           90 ms           100 ms          110 ms          120 ms          130 ms          140 ms          150 ms          160 ms          170 ms          180 ms          190 ms          200 ms          Off             TX Start        TX End          TX Start & End  DTMF-01         DTMF-02         DTMF-03         DTMF-04         DTMF-05         DTMF-06         DTMF-07         DTMF-08         DTMF-09         DTMF-10         DTMF-11         DTMF-12         DTMF-13         DTMF-14         DTMF-15         DTMF-16         Standard        Encrypt 1       Encrypt 2       Encrypt 3       Mute Code       Wide            Narrow          Off                1               2               3               4               5               6               7               8            Off             Carrier Match   CTC/DCS Match   Low             High            Add             Remove          +               -               Off             Carrier Match   CTC/DCS Match   4800            9600            14400           19200           38400           56000           57600           115200          128000          256000          UTC 0           UTC+1           UTC+2           UTC+3           UTC+3.5         UTC+4           UTC+5           UTC+5.5         UTC+6           UTC+7           UTC+8           UTC+9           UTC+10          UTC+11          UTC+12          UTC-1           UTC-2           UTC-3           UTC-4           UTC-5           UTC-6           UTC-7           UTC-8           UTC-9           UTC-10          UTC-11          UTC-12          FM              AM              SSB             CW              Tail Tone Off   55Hz No Shift   120
+0801cc22   Shift     180
+0801cc32   Shift     240
+0801cc42   Shift     Left Antenna    Middle Antenna  degree          degree.min      degree.min.sec  90
+0801cca1              360
+0801ccb2             
+0801ccbf  0DXl
+0801ceb2  0DXl
+0801cf36  0DXl
+0801cff6  0DXl
+0801d1ea  ((PU
+0801d1f5  ---.
+0801d215  25-07-17E@
+0801d220  00:00Battery :8.4V
+0801d234  Range400-480MHz 
+0801d251  $,001
+0801d259  Unknown"H
+0801d263  100K4.0KAGCm
+0801d273  CH-01162.550
+0801d282  DTMF Input: 
+0801d291  VFO MODE
+0801d29d  DDBM)MYxY2
+0801d2bb  Menu(#
+0801d2c5  Basic Set
+0801d2d3  Key Define
+0801d2f6  -SPA:
+0801d302  ,SQ 
+0801d307  ,RSI
+0801d310  <GLC'i%
+0801d320  LAT :0
+0801d32a  ?0NLONG
+0801d334  nEALTI
+0801d348  24/12/16 16:40=
