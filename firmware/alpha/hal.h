@@ -41,6 +41,11 @@ typedef struct {
 #define PIN_PULL_UP   1u
 #define PIN_PULL_DOWN 2u
 
+#define PIN_SPEED_LOW 0u
+#define PIN_SPEED_MEDIUM 1u
+#define PIN_SPEED_HIGH 2u
+#define PIN_SPEED_VERY_HIGH 3u
+
 void hal_init(void);
 uint32_t millis(void);
 void delay_cycles(uint32_t cycles);
@@ -49,6 +54,7 @@ void delay_ms(uint32_t ms);
 
 void gpio_mode(Gpio *port, uint8_t pin, uint32_t mode);
 void gpio_pull(Gpio *port, uint8_t pin, uint32_t pull);
+void gpio_speed(Gpio *port, uint8_t pin, uint32_t speed);
 void gpio_set(Gpio *port, uint8_t pin);
 void gpio_clr(Gpio *port, uint8_t pin);
 bool gpio_get(Gpio *port, uint8_t pin);

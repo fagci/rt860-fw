@@ -18,6 +18,7 @@ static uint8_t s_candidate = KEY_NONE;
 static uint8_t s_count;
 static uint8_t s_prev = KEY_NONE;
 static uint8_t s_adc_stable = 0xFFu;
+static uint8_t s_adc_div;
 static uint32_t s_press_ms;
 static uint8_t s_long_sent;
 static uint8_t s_repeat_active;
@@ -93,12 +94,37 @@ static uint8_t adc_key(uint16_t value, uint8_t current)
     return 0xFF;
 }
 
-static void matrix_select(uint8_t col)
+/* В простое все столбцы прижаты к земле: нажатие любой кнопки тянет
+   строку вниз, поэтому полный обход матрицы нужен только при реальном
+   нажатии. Без нажатий на столбцах нет фронтов — меньше помех в приём. */
+static void matrix_idle(void)
 {
-    gpio_set(GPIOB, 6);
-    gpio_set(GPIOB, 7);
-    gpio_set(GPIOF, 5);
-    gpio_set(GPIOA, 12);
+    gpio_clr(GPIOB, 6);
+    gpio_clr(GPIOB, 7);
+    gpio_clr(GPIOF, 5);
+    gpio_clr(GPIOA, 12);
+}
+
+static bool matrix_any_key(void)
+{
+    matrix_idle();
+    delay_cycles(20);
+
+    uint32_t a = GPIOA->IDR;
+    uint32_t b = GPIOB->IDR;
+
+    return !(a & PIN(8)) || !(a & PIN(11)) ||
+           !(b & PIN(10)) || !(b & PIN(2));
+}
+
+static void matrix_drive(uint8_t col)
+{
+    /* Отпускаем только невыбранные столбцы: выбранный уже low, лишнего
+       импульса high->low на нём не будет. */
+    if (col != 0u) gpio_set(GPIOA, 12);
+    if (col != 1u) gpio_set(GPIOB, 7);
+    if (col != 2u) gpio_set(GPIOB, 6);
+    if (col != 3u) gpio_set(GPIOF, 5);
 
     switch (col) {
     case 0: gpio_clr(GPIOA, 12); break;
@@ -113,7 +139,7 @@ static uint16_t matrix_scan(void)
     uint16_t bits = 0u;
 
     for (uint8_t col = 0; col < 4; col++) {
-        matrix_select(col);
+        matrix_drive(col);
         delay_cycles(20);
 
         uint32_t a = GPIOA->IDR;
@@ -154,10 +180,13 @@ void keys_init(void)
     gpio_mode(GPIOB, 6, PIN_MODE_OUTPUT);
     gpio_mode(GPIOF, 5, PIN_MODE_OUTPUT);
     gpio_mode(GPIOA, 12, PIN_MODE_OUTPUT);
-    gpio_set(GPIOB, 6);
-    gpio_set(GPIOB, 7);
-    gpio_set(GPIOF, 5);
-    gpio_set(GPIOA, 12);
+    /* Низкая скорость фронтов на столбцах — меньше гармоник (как keypad
+       в k1-fw). */
+    gpio_speed(GPIOB, 7, PIN_SPEED_LOW);
+    gpio_speed(GPIOB, 6, PIN_SPEED_LOW);
+    gpio_speed(GPIOF, 5, PIN_SPEED_LOW);
+    gpio_speed(GPIOA, 12, PIN_SPEED_LOW);
+    matrix_idle();
 
     /* Matrix rows: PB10, PA8, PB2, PA11. */
     gpio_mode(GPIOB, 10, PIN_MODE_INPUT);
@@ -182,10 +211,17 @@ KeyEvent keys_poll(void)
 {
     KeyEvent ev = { KEY_NONE, KEY_NONE, KEY_NONE, 0u, KEY_NONE };
 
-    uint8_t raw = matrix_code(matrix_scan());
-    uint16_t a0 = adc_read_avg(0);
-    uint8_t ak = adc_key(a0, s_adc_stable);
-    s_adc_stable = ak;
+    uint8_t raw = KEY_NONE;
+    if (matrix_any_key()) {
+        raw = matrix_code(matrix_scan());
+    }
+    /* ADC-кнопки опрашиваем реже матрицы: меньше преобразований — меньше
+       помех в приём. SIDE/ALARM и так обрабатываются с антидребезгом. */
+    if (++s_adc_div >= 4u) {
+        s_adc_div = 0u;
+        uint16_t a0 = adc_read_avg(0);
+        s_adc_stable = adc_key(a0, s_adc_stable);
+    }
 
     if (raw == KEY_NONE) {
         raw = s_adc_stable;

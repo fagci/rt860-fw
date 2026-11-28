@@ -51,6 +51,13 @@ void gpio_pull(Gpio *port, uint8_t pin, uint32_t pull)
     port->PUPDR = (port->PUPDR & ~(3u << shift)) | (pull << shift);
 }
 
+void gpio_speed(Gpio *port, uint8_t pin, uint32_t speed)
+{
+    uint32_t shift = (uint32_t)pin * 2u;
+    port->OSPEEDR = (port->OSPEEDR & ~(3u << shift)) |
+                    ((speed & 3u) << shift);
+}
+
 void gpio_set(Gpio *port, uint8_t pin)
 {
     port->BSRR = PIN(pin);

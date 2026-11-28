@@ -133,7 +133,7 @@ LOAD /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a
  .isr_vector    0x08002000       0xc0 startup.o
                 0x080020c0                        . = ALIGN (0x4)
 
-.text           0x080020c0     0x8534
+.text           0x080020c0     0x85ec
                 0x080020c0                        . = ALIGN (0x4)
  *(.text*)
  .text.Default_Handler
@@ -163,600 +163,605 @@ LOAD /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a
  .text.gpio_pull
                 0x0800219a       0x14 hal.o
                 0x0800219a                gpio_pull
+ .text.gpio_speed
+                0x080021ae       0x18 hal.o
+                0x080021ae                gpio_speed
  .text.gpio_set
-                0x080021ae        0x8 hal.o
-                0x080021ae                gpio_set
+                0x080021c6        0x8 hal.o
+                0x080021c6                gpio_set
  .text.gpio_clr
-                0x080021b6        0x8 hal.o
-                0x080021b6                gpio_clr
+                0x080021ce        0x8 hal.o
+                0x080021ce                gpio_clr
  .text.gpio_get
-                0x080021be       0x10 hal.o
-                0x080021be                gpio_get
- .text.memset   0x080021ce       0x10 libc.o
-                0x080021ce                memset
- .text.memcpy   0x080021de       0x12 libc.o
-                0x080021de                memcpy
- .text.lcd_cmd  0x080021f0       0x64 lcd.o
+                0x080021d6       0x10 hal.o
+                0x080021d6                gpio_get
+ .text.memset   0x080021e6       0x10 libc.o
+                0x080021e6                memset
+ .text.memcpy   0x080021f6       0x12 libc.o
+                0x080021f6                memcpy
+ .text.lcd_cmd  0x08002208       0x64 lcd.o
  .text.lcd_init
-                0x08002254       0x98 lcd.o
-                0x08002254                lcd_init
+                0x0800226c       0x98 lcd.o
+                0x0800226c                lcd_init
  .text.lcd_blit_page
-                0x080022ec       0x88 lcd.o
-                0x080022ec                lcd_blit_page
+                0x08002304       0x88 lcd.o
+                0x08002304                lcd_blit_page
  .text.gfx_pixel
-                0x08002374       0x48 gfx.o
-                0x08002374                gfx_pixel
+                0x0800238c       0x48 gfx.o
+                0x0800238c                gfx_pixel
  .text.gfx_fill_rect
-                0x080023bc       0x42 gfx.o
-                0x080023bc                gfx_fill_rect
- *fill*         0x080023fe        0x2 
+                0x080023d4       0x42 gfx.o
+                0x080023d4                gfx_fill_rect
+ *fill*         0x08002416        0x2 
  .text.draw_char
-                0x08002400       0x94 gfx.o
+                0x08002418       0x94 gfx.o
  .text.gfx_invert_rect
-                0x08002494       0x7c gfx.o
-                0x08002494                gfx_invert_rect
+                0x080024ac       0x7c gfx.o
+                0x080024ac                gfx_invert_rect
  .text.gfx_hline
-                0x08002510        0xc gfx.o
-                0x08002510                gfx_hline
+                0x08002528        0xc gfx.o
+                0x08002528                gfx_hline
  .text.gfx_text
-                0x0800251c       0x26 gfx.o
-                0x0800251c                gfx_text
+                0x08002534       0x26 gfx.o
+                0x08002534                gfx_text
  .text.gfx_text_right
-                0x08002542       0x1e gfx.o
-                0x08002542                gfx_text_right
+                0x0800255a       0x1e gfx.o
+                0x0800255a                gfx_text_right
  .text.gfx_text2
-                0x08002560       0x26 gfx.o
-                0x08002560                gfx_text2
+                0x08002578       0x26 gfx.o
+                0x08002578                gfx_text2
  .text.gfx_text2_right
-                0x08002586       0x1e gfx.o
-                0x08002586                gfx_text2_right
- .text.gfx_bar  0x080025a4       0x4a gfx.o
-                0x080025a4                gfx_bar
- *fill*         0x080025ee        0x2 
+                0x0800259e       0x1e gfx.o
+                0x0800259e                gfx_text2_right
+ .text.gfx_bar  0x080025bc       0x4a gfx.o
+                0x080025bc                gfx_bar
+ *fill*         0x08002606        0x2 
  .text.gfx_clear
-                0x080025f0       0x20 gfx.o
-                0x080025f0                gfx_clear
+                0x08002608       0x20 gfx.o
+                0x08002608                gfx_clear
  .text.gfx_flush
-                0x08002610       0x60 gfx.o
-                0x08002610                gfx_flush
+                0x08002628       0x60 gfx.o
+                0x08002628                gfx_flush
+ .text.matrix_idle
+                0x08002688       0x30 keys.o
  .text.keys_init
-                0x08002670      0x128 keys.o
-                0x08002670                keys_init
+                0x080026b8      0x134 keys.o
+                0x080026b8                keys_init
  .text.keys_poll
-                0x08002798      0x2fc keys.o
-                0x08002798                keys_poll
+                0x080027ec      0x360 keys.o
+                0x080027ec                keys_poll
  .text.sda_input
-                0x08002a94       0x20 si4732.o
+                0x08002b4c       0x20 si4732.o
  .text.sda_output
-                0x08002ab4       0x1c si4732.o
+                0x08002b6c       0x1c si4732.o
  .text.hw_reset
-                0x08002ad0       0x28 si4732.o
+                0x08002b88       0x28 si4732.o
  .text.hw_wait_flag
-                0x08002af8       0x20 si4732.o
+                0x08002bb0       0x20 si4732.o
  .text.hw_wait_addr
-                0x08002b18       0x28 si4732.o
+                0x08002bd0       0x28 si4732.o
  .text.hw_wait_idle
-                0x08002b40       0x1c si4732.o
+                0x08002bf8       0x1c si4732.o
  .text.sda_high
-                0x08002b5c       0x10 si4732.o
+                0x08002c14       0x10 si4732.o
  .text.scl_high
-                0x08002b6c       0x10 si4732.o
- .text.sda_low  0x08002b7c       0x10 si4732.o
- .text.scl_low  0x08002b8c       0x10 si4732.o
+                0x08002c24       0x10 si4732.o
+ .text.sda_low  0x08002c34       0x10 si4732.o
+ .text.scl_low  0x08002c44       0x10 si4732.o
  .text.i2c_delay
-                0x08002b9c        0xa si4732.o
+                0x08002c54        0xa si4732.o
  .text.i2c_start
-                0x08002ba6       0x24 si4732.o
+                0x08002c5e       0x24 si4732.o
  .text.i2c_stop
-                0x08002bca       0x20 si4732.o
- *fill*         0x08002bea        0x2 
+                0x08002c82       0x20 si4732.o
+ *fill*         0x08002ca2        0x2 
  .text.i2c_write_byte
-                0x08002bec       0x7c si4732.o
+                0x08002ca4       0x7c si4732.o
  .text.si_write
-                0x08002c68       0xa8 si4732.o
- .text.si_read  0x08002d10      0x190 si4732.o
+                0x08002d20       0xa8 si4732.o
+ .text.si_read  0x08002dc8      0x190 si4732.o
  .text.si_wait_cts
-                0x08002ea0       0x30 si4732.o
+                0x08002f58       0x30 si4732.o
  .text.si_set_property
-                0x08002ed0       0x2a si4732.o
- *fill*         0x08002efa        0x2 
+                0x08002f88       0x2a si4732.o
+ *fill*         0x08002fb2        0x2 
  .text.si_set_agc
-                0x08002efc       0x38 si4732.o
-                0x08002efc                si_set_agc
- .text.si_init  0x08002f34      0x1d4 si4732.o
-                0x08002f34                si_init
+                0x08002fb4       0x38 si4732.o
+                0x08002fb4                si_set_agc
+ .text.si_init  0x08002fec      0x1d4 si4732.o
+                0x08002fec                si_init
  .text.si_present
-                0x08003108        0xc si4732.o
-                0x08003108                si_present
+                0x080031c0        0xc si4732.o
+                0x080031c0                si_present
  .text.si_acquire
-                0x08003114      0x220 si4732.o
-                0x08003114                si_acquire
- .text.si_tune  0x08003334       0x8a si4732.o
-                0x08003334                si_tune
+                0x080031cc      0x220 si4732.o
+                0x080031cc                si_acquire
+ .text.si_tune  0x080033ec       0x8a si4732.o
+                0x080033ec                si_tune
  .text.si_rssi_snr
-                0x080033be       0x7a si4732.o
-                0x080033be                si_rssi_snr
+                0x08003476       0x7a si4732.o
+                0x08003476                si_rssi_snr
  .text.si_set_volume
-                0x08003438       0x24 si4732.o
-                0x08003438                si_set_volume
+                0x080034f0       0x24 si4732.o
+                0x080034f0                si_set_volume
  .text.bk_write_byte
-                0x0800345c       0x50 bk4819.o
+                0x08003514       0x50 bk4819.o
  .text.bk_write_reg
-                0x080034ac       0x54 bk4819.o
+                0x08003564       0x54 bk4819.o
  .text.bk_write_rf
-                0x08003500       0x38 bk4819.o
+                0x080035b8       0x38 bk4819.o
  .text.bk_read_reg
-                0x08003538       0xac bk4819.o
- .text.bk_agc   0x080035e4       0x58 bk4819.o
+                0x080035f0       0xac bk4819.o
+ .text.bk_agc   0x0800369c       0x58 bk4819.o
  .text.bk_set_reg_bits
-                0x0800363c       0x1c bk4819.o
- .text.bk_init  0x08003658      0x13c bk4819.o
-                0x08003658                bk_init
- .text.bk_id    0x08003794        0xa bk4819.o
-                0x08003794                bk_id
- .text.bk_idle  0x0800379e        0xc bk4819.o
-                0x0800379e                bk_idle
- *fill*         0x080037aa        0x2 
+                0x080036f4       0x1c bk4819.o
+ .text.bk_init  0x08003710      0x13c bk4819.o
+                0x08003710                bk_init
+ .text.bk_id    0x0800384c        0xa bk4819.o
+                0x0800384c                bk_id
+ .text.bk_idle  0x08003856        0xc bk4819.o
+                0x08003856                bk_idle
+ *fill*         0x08003862        0x2 
  .text.bk_rx_on
-                0x080037ac       0x40 bk4819.o
-                0x080037ac                bk_rx_on
- .text.bk_tune  0x080037ec       0x68 bk4819.o
-                0x080037ec                bk_tune
+                0x08003864       0x40 bk4819.o
+                0x08003864                bk_rx_on
+ .text.bk_tune  0x080038a4       0x68 bk4819.o
+                0x080038a4                bk_tune
  .text.bk_tune_fast
-                0x08003854       0x48 bk4819.o
-                0x08003854                bk_tune_fast
+                0x0800390c       0x48 bk4819.o
+                0x0800390c                bk_tune_fast
  .text.bk_set_fm
-                0x0800389c       0x38 bk4819.o
-                0x0800389c                bk_set_fm
+                0x08003954       0x38 bk4819.o
+                0x08003954                bk_set_fm
  .text.bk_set_am
-                0x080038d4       0x38 bk4819.o
-                0x080038d4                bk_set_am
- .text.bk_rssi  0x0800390c        0xe bk4819.o
-                0x0800390c                bk_rssi
- .text.bk_snr   0x0800391a        0xc bk4819.o
-                0x0800391a                bk_snr
- *fill*         0x08003926        0x2 
+                0x0800398c       0x38 bk4819.o
+                0x0800398c                bk_set_am
+ .text.bk_rssi  0x080039c4        0xe bk4819.o
+                0x080039c4                bk_rssi
+ .text.bk_snr   0x080039d2        0xc bk4819.o
+                0x080039d2                bk_snr
+ *fill*         0x080039de        0x2 
  .text.bk_select_filter
-                0x08003928       0x1c bk4819.o
-                0x08003928                bk_select_filter
+                0x080039e0       0x1c bk4819.o
+                0x080039e0                bk_select_filter
  .text.bk_select_conn
-                0x08003944       0x14 bk4819.o
-                0x08003944                bk_select_conn
+                0x080039fc       0x14 bk4819.o
+                0x080039fc                bk_select_conn
  .text.bk_fc_start
-                0x08003958       0x18 bk4819.o
-                0x08003958                bk_fc_start
+                0x08003a10       0x18 bk4819.o
+                0x08003a10                bk_fc_start
  .text.bk_fc_stop
-                0x08003970        0xe bk4819.o
-                0x08003970                bk_fc_stop
- *fill*         0x0800397e        0x2 
+                0x08003a28        0xe bk4819.o
+                0x08003a28                bk_fc_stop
+ *fill*         0x08003a36        0x2 
  .text.bk_fc_result
-                0x08003980       0x2c bk4819.o
-                0x08003980                bk_fc_result
+                0x08003a38       0x2c bk4819.o
+                0x08003a38                bk_fc_result
  .text.bands_count
-                0x080039ac        0x4 bands.o
-                0x080039ac                bands_count
- .text.band_at  0x080039b0       0x14 bands.o
-                0x080039b0                band_at
+                0x08003a64        0x4 bands.o
+                0x08003a64                bands_count
+ .text.band_at  0x08003a68       0x14 bands.o
+                0x08003a68                band_at
  .text.band_find
-                0x080039c4       0x28 bands.o
-                0x080039c4                band_find
+                0x08003a7c       0x28 bands.o
+                0x08003a7c                band_find
  .text.band_first_of_type
-                0x080039ec       0x24 bands.o
-                0x080039ec                band_first_of_type
+                0x08003aa4       0x24 bands.o
+                0x08003aa4                band_first_of_type
  .text.band_next_of_type
-                0x08003a10       0x5c bands.o
-                0x08003a10                band_next_of_type
+                0x08003ac8       0x5c bands.o
+                0x08003ac8                band_next_of_type
  .text.band_type_name
-                0x08003a6c       0x18 bands.o
-                0x08003a6c                band_type_name
+                0x08003b24       0x18 bands.o
+                0x08003b24                band_type_name
  .text.mod_name
-                0x08003a84       0x18 bands.o
-                0x08003a84                mod_name
+                0x08003b3c       0x18 bands.o
+                0x08003b3c                mod_name
  .text.pick_device
-                0x08003a9c       0x40 radio.o
+                0x08003b54       0x40 radio.o
  .text.select_band_for_freq
-                0x08003adc       0x22 radio.o
- *fill*         0x08003afe        0x2 
+                0x08003b94       0x22 radio.o
+ *fill*         0x08003bb6        0x2 
  .text.apply_audio_pin
-                0x08003b00       0x44 radio.o
+                0x08003bb8       0x44 radio.o
  .text.apply_rf
-                0x08003b44       0x74 radio.o
+                0x08003bfc       0x74 radio.o
  .text.radio_init
-                0x08003bb8       0x70 radio.o
-                0x08003bb8                radio_init
+                0x08003c70       0x70 radio.o
+                0x08003c70                radio_init
  .text.radio_apply
-                0x08003c28      0x10c radio.o
-                0x08003c28                radio_apply
+                0x08003ce0      0x10c radio.o
+                0x08003ce0                radio_apply
  .text.tune_band_index
-                0x08003d34       0x40 radio.o
+                0x08003dec       0x40 radio.o
  .text.radio_select_vfo
-                0x08003d74       0x14 radio.o
-                0x08003d74                radio_select_vfo
+                0x08003e2c       0x14 radio.o
+                0x08003e2c                radio_select_vfo
  .text.radio_set_freq_only
-                0x08003d88       0x1c radio.o
-                0x08003d88                radio_set_freq_only
+                0x08003e40       0x1c radio.o
+                0x08003e40                radio_set_freq_only
  .text.radio_tune
-                0x08003da4       0x12 radio.o
-                0x08003da4                radio_tune
- *fill*         0x08003db6        0x2 
+                0x08003e5c       0x12 radio.o
+                0x08003e5c                radio_tune
+ *fill*         0x08003e6e        0x2 
  .text.radio_scan_tune
-                0x08003db8       0x2c radio.o
-                0x08003db8                radio_scan_tune
+                0x08003e70       0x2c radio.o
+                0x08003e70                radio_scan_tune
  .text.radio_next_band
-                0x08003de4       0x24 radio.o
-                0x08003de4                radio_next_band
+                0x08003e9c       0x24 radio.o
+                0x08003e9c                radio_next_band
  .text.radio_cycle_type
-                0x08003e08       0x38 radio.o
-                0x08003e08                radio_cycle_type
+                0x08003ec0       0x38 radio.o
+                0x08003ec0                radio_cycle_type
  .text.radio_retune
-                0x08003e40       0x38 radio.o
-                0x08003e40                radio_retune
+                0x08003ef8       0x38 radio.o
+                0x08003ef8                radio_retune
  .text.radio_step
-                0x08003e78       0x44 radio.o
-                0x08003e78                radio_step
+                0x08003f30       0x44 radio.o
+                0x08003f30                radio_step
  .text.radio_entry
-                0x08003ebc       0x24 radio.o
-                0x08003ebc                radio_entry
+                0x08003f74       0x24 radio.o
+                0x08003f74                radio_entry
  .text.radio_rssi_raw
-                0x08003ee0       0x70 radio.o
-                0x08003ee0                radio_rssi_raw
+                0x08003f98       0x70 radio.o
+                0x08003f98                radio_rssi_raw
  .text.radio_rssi
-                0x08003f50       0x12 radio.o
-                0x08003f50                radio_rssi
- *fill*         0x08003f62        0x2 
+                0x08004008       0x12 radio.o
+                0x08004008                radio_rssi
+ *fill*         0x0800401a        0x2 
  .text.radio_rssi_dbm
-                0x08003f64        0xc radio.o
-                0x08003f64                radio_rssi_dbm
+                0x0800401c        0xc radio.o
+                0x0800401c                radio_rssi_dbm
  .text.radio_rssi_valid
-                0x08003f70        0xc radio.o
-                0x08003f70                radio_rssi_valid
+                0x08004028        0xc radio.o
+                0x08004028                radio_rssi_valid
  .text.radio_rssi_percent
-                0x08003f7c        0xc radio.o
-                0x08003f7c                radio_rssi_percent
+                0x08004034        0xc radio.o
+                0x08004034                radio_rssi_percent
  .text.radio_audio
-                0x08003f88       0x10 radio.o
-                0x08003f88                radio_audio
+                0x08004040       0x10 radio.o
+                0x08004040                radio_audio
  .text.radio_force_audio
-                0x08003f98       0x1c radio.o
-                0x08003f98                radio_force_audio
+                0x08004050       0x1c radio.o
+                0x08004050                radio_force_audio
  .text.radio_squelch_open
-                0x08003fb4       0x38 radio.o
-                0x08003fb4                radio_squelch_open
+                0x0800406c       0x38 radio.o
+                0x0800406c                radio_squelch_open
  .text.radio_update
-                0x08003fec       0x4c radio.o
-                0x08003fec                radio_update
+                0x080040a4       0x4c radio.o
+                0x080040a4                radio_update
  .text.radio_squelch_toggle
-                0x08004038       0x18 radio.o
-                0x08004038                radio_squelch_toggle
+                0x080040f0       0x18 radio.o
+                0x080040f0                radio_squelch_toggle
  .text.radio_squelch_forced
-                0x08004050        0xc radio.o
-                0x08004050                radio_squelch_forced
+                0x08004108        0xc radio.o
+                0x08004108                radio_squelch_forced
  .text.radio_device_name
-                0x0800405c       0x28 radio.o
-                0x0800405c                radio_device_name
+                0x08004114       0x28 radio.o
+                0x08004114                radio_device_name
  .text.radio_manual_receiver
-                0x08004084       0x1c radio.o
-                0x08004084                radio_manual_receiver
+                0x0800413c       0x1c radio.o
+                0x0800413c                radio_manual_receiver
  .text.radio_ant_name
-                0x080040a0       0x54 radio.o
-                0x080040a0                radio_ant_name
+                0x08004158       0x54 radio.o
+                0x08004158                radio_ant_name
  .text.radio_conn_name
-                0x080040f4       0x24 radio.o
-                0x080040f4                radio_conn_name
+                0x080041ac       0x24 radio.o
+                0x080041ac                radio_conn_name
  .text.radio_conn_next
-                0x08004118       0x2c radio.o
-                0x08004118                radio_conn_next
+                0x080041d0       0x2c radio.o
+                0x080041d0                radio_conn_next
  .text.radio_ant_next
-                0x08004144       0x2c radio.o
-                0x08004144                radio_ant_next
+                0x080041fc       0x2c radio.o
+                0x080041fc                radio_ant_next
  .text.radio_next_receiver
-                0x08004170       0x80 radio.o
-                0x08004170                radio_next_receiver
+                0x08004228       0x80 radio.o
+                0x08004228                radio_next_receiver
  .text.scan_reset
-                0x080041f0       0xec scan.o
+                0x080042a8       0xec scan.o
  .text.restore_vfo
-                0x080042dc       0x78 scan.o
- .text.advance  0x08004354       0x94 scan.o
+                0x08004394       0x78 scan.o
+ .text.advance  0x0800440c       0x94 scan.o
  .text.scan_start
-                0x080043e8       0x80 scan.o
-                0x080043e8                scan_start
+                0x080044a0       0x80 scan.o
+                0x080044a0                scan_start
  .text.scan_stop
-                0x08004468       0x20 scan.o
-                0x08004468                scan_stop
+                0x08004520       0x20 scan.o
+                0x08004520                scan_stop
  .text.scan_capture
-                0x08004488       0x24 scan.o
-                0x08004488                scan_capture
+                0x08004540       0x24 scan.o
+                0x08004540                scan_capture
  .text.scan_active
-                0x080044ac       0x10 scan.o
-                0x080044ac                scan_active
+                0x08004564       0x10 scan.o
+                0x08004564                scan_active
  .text.scan_state
-                0x080044bc        0xc scan.o
-                0x080044bc                scan_state
+                0x08004574        0xc scan.o
+                0x08004574                scan_state
  .text.scan_freq
-                0x080044c8        0xc scan.o
-                0x080044c8                scan_freq
+                0x08004580        0xc scan.o
+                0x08004580                scan_freq
  .text.scan_range_start
-                0x080044d4        0xc scan.o
-                0x080044d4                scan_range_start
+                0x0800458c        0xc scan.o
+                0x0800458c                scan_range_start
  .text.scan_range_end
-                0x080044e0        0xc scan.o
-                0x080044e0                scan_range_end
+                0x08004598        0xc scan.o
+                0x08004598                scan_range_end
  .text.scan_step
-                0x080044ec        0xc scan.o
-                0x080044ec                scan_step
+                0x080045a4        0xc scan.o
+                0x080045a4                scan_step
  .text.scan_delay_us
-                0x080044f8        0xc scan.o
-                0x080044f8                scan_delay_us
+                0x080045b0        0xc scan.o
+                0x080045b0                scan_delay_us
  .text.scan_cps
-                0x08004504        0xc scan.o
-                0x08004504                scan_cps
+                0x080045bc        0xc scan.o
+                0x080045bc                scan_cps
  .text.scan_floor_dbm
-                0x08004510       0x10 scan.o
-                0x08004510                scan_floor_dbm
+                0x080045c8       0x10 scan.o
+                0x080045c8                scan_floor_dbm
  .text.scan_thr_dbm
-                0x08004520       0x14 scan.o
-                0x08004520                scan_thr_dbm
+                0x080045d8       0x14 scan.o
+                0x080045d8                scan_thr_dbm
  .text.scan_peak_dbm
-                0x08004534       0x1c scan.o
-                0x08004534                scan_peak_dbm
+                0x080045ec       0x1c scan.o
+                0x080045ec                scan_peak_dbm
  .text.scan_begin_edit
-                0x08004550       0x20 scan.o
-                0x08004550                scan_begin_edit
+                0x08004608       0x20 scan.o
+                0x08004608                scan_begin_edit
  .text.scan_edit_set_start
-                0x08004570       0x24 scan.o
-                0x08004570                scan_edit_set_start
+                0x08004628       0x24 scan.o
+                0x08004628                scan_edit_set_start
  .text.scan_edit_set_end
-                0x08004594       0x54 scan.o
-                0x08004594                scan_edit_set_end
+                0x0800464c       0x54 scan.o
+                0x0800464c                scan_edit_set_end
  .text.scan_edit_cancel
-                0x080045e8       0x18 scan.o
-                0x080045e8                scan_edit_cancel
+                0x080046a0       0x18 scan.o
+                0x080046a0                scan_edit_cancel
  .text.scan_step_adjust
-                0x08004600       0x50 scan.o
-                0x08004600                scan_step_adjust
+                0x080046b8       0x50 scan.o
+                0x080046b8                scan_step_adjust
  .text.scan_skip_current
-                0x08004650       0x84 scan.o
-                0x08004650                scan_skip_current
+                0x08004708       0x84 scan.o
+                0x08004708                scan_skip_current
  .text.scan_delay_adjust
-                0x080046d4       0x30 scan.o
-                0x080046d4                scan_delay_adjust
+                0x0800478c       0x30 scan.o
+                0x0800478c                scan_delay_adjust
  .text.scan_update
-                0x08004704      0x2b8 scan.o
-                0x08004704                scan_update
+                0x080047bc      0x2b8 scan.o
+                0x080047bc                scan_update
  .text.select_band
-                0x080049bc       0x7c bandapp.o
+                0x08004a74       0x7c bandapp.o
  .text.apply_mode
-                0x08004a38       0x3c bandapp.o
- .text.tune     0x08004a74       0x30 bandapp.o
+                0x08004af0       0x3c bandapp.o
+ .text.tune     0x08004b2c       0x30 bandapp.o
  .text.rescan_from
-                0x08004aa4       0x80 bandapp.o
- .text.band_ok  0x08004b24       0x50 bandapp.o
+                0x08004b5c       0x80 bandapp.o
+ .text.band_ok  0x08004bdc       0x50 bandapp.o
  .text.bandapp_start
-                0x08004b74       0xf8 bandapp.o
-                0x08004b74                bandapp_start
+                0x08004c2c       0xf8 bandapp.o
+                0x08004c2c                bandapp_start
  .text.bandapp_stop
-                0x08004c6c       0x98 bandapp.o
-                0x08004c6c                bandapp_stop
+                0x08004d24       0x98 bandapp.o
+                0x08004d24                bandapp_stop
  .text.bandapp_active
-                0x08004d04        0xc bandapp.o
-                0x08004d04                bandapp_active
+                0x08004dbc        0xc bandapp.o
+                0x08004dbc                bandapp_active
  .text.bandapp_freq
-                0x08004d10        0xc bandapp.o
-                0x08004d10                bandapp_freq
+                0x08004dc8        0xc bandapp.o
+                0x08004dc8                bandapp_freq
  .text.bandapp_name
-                0x08004d1c       0x14 bandapp.o
-                0x08004d1c                bandapp_name
+                0x08004dd4       0x14 bandapp.o
+                0x08004dd4                bandapp_name
  .text.bandapp_start_f
-                0x08004d30        0xc bandapp.o
-                0x08004d30                bandapp_start_f
+                0x08004de8        0xc bandapp.o
+                0x08004de8                bandapp_start_f
  .text.bandapp_end_f
-                0x08004d3c        0xc bandapp.o
-                0x08004d3c                bandapp_end_f
+                0x08004df4        0xc bandapp.o
+                0x08004df4                bandapp_end_f
  .text.bandapp_rssi
-                0x08004d48        0xc bandapp.o
-                0x08004d48                bandapp_rssi
+                0x08004e00        0xc bandapp.o
+                0x08004e00                bandapp_rssi
  .text.bandapp_snr
-                0x08004d54        0xc bandapp.o
-                0x08004d54                bandapp_snr
+                0x08004e0c        0xc bandapp.o
+                0x08004e0c                bandapp_snr
  .text.bandapp_scanning
-                0x08004d60        0xc bandapp.o
-                0x08004d60                bandapp_scanning
+                0x08004e18        0xc bandapp.o
+                0x08004e18                bandapp_scanning
  .text.bandapp_found
-                0x08004d6c        0xc bandapp.o
-                0x08004d6c                bandapp_found
+                0x08004e24        0xc bandapp.o
+                0x08004e24                bandapp_found
  .text.bandapp_scan_percent
-                0x08004d78       0x34 bandapp.o
-                0x08004d78                bandapp_scan_percent
+                0x08004e30       0x34 bandapp.o
+                0x08004e30                bandapp_scan_percent
  .text.bandapp_at
-                0x08004dac       0x1c bandapp.o
-                0x08004dac                bandapp_at
+                0x08004e64       0x1c bandapp.o
+                0x08004e64                bandapp_at
  .text.bandapp_rescan
-                0x08004dc8       0x1c bandapp.o
-                0x08004dc8                bandapp_rescan
+                0x08004e80       0x1c bandapp.o
+                0x08004e80                bandapp_rescan
  .text.bandapp_update
-                0x08004de4      0x190 bandapp.o
-                0x08004de4                bandapp_update
+                0x08004e9c      0x190 bandapp.o
+                0x08004e9c                bandapp_update
  .text.bandapp_station_step
-                0x08004f74       0x68 bandapp.o
-                0x08004f74                bandapp_station_step
+                0x0800502c       0x68 bandapp.o
+                0x0800502c                bandapp_station_step
  .text.bandapp_freq_step
-                0x08004fdc       0x58 bandapp.o
-                0x08004fdc                bandapp_freq_step
+                0x08005094       0x58 bandapp.o
+                0x08005094                bandapp_freq_step
  .text.bandapp_band_step
-                0x08005034       0x74 bandapp.o
-                0x08005034                bandapp_band_step
+                0x080050ec       0x74 bandapp.o
+                0x080050ec                bandapp_band_step
  .text.loot_count
-                0x080050a8        0xc loot.o
-                0x080050a8                loot_count
- .text.loot_at  0x080050b4       0x1c loot.o
-                0x080050b4                loot_at
+                0x08005160        0xc loot.o
+                0x08005160                loot_count
+ .text.loot_at  0x0800516c       0x1c loot.o
+                0x0800516c                loot_at
  .text.loot_add
-                0x080050d0       0xa4 loot.o
-                0x080050d0                loot_add
+                0x08005188       0xa4 loot.o
+                0x08005188                loot_add
  .text.loot_remove
-                0x08005174       0x30 loot.o
-                0x08005174                loot_remove
+                0x0800522c       0x30 loot.o
+                0x0800522c                loot_remove
  .text.loot_mark
-                0x080051a4       0x58 loot.o
-                0x080051a4                loot_mark
+                0x0800525c       0x58 loot.o
+                0x0800525c                loot_mark
  .text.loot_toggle_flag
-                0x080051fc       0x34 loot.o
-                0x080051fc                loot_toggle_flag
+                0x080052b4       0x34 loot.o
+                0x080052b4                loot_toggle_flag
  .text.loot_skip
-                0x08005230       0x3c loot.o
-                0x08005230                loot_skip
+                0x080052e8       0x3c loot.o
+                0x080052e8                loot_skip
  .text.loot_flags
-                0x0800526c       0x20 loot.o
-                0x0800526c                loot_flags
+                0x08005324       0x20 loot.o
+                0x08005324                loot_flags
  .text.loot_manual_add
-                0x0800528c       0x2c loot.o
-                0x0800528c                loot_manual_add
+                0x08005344       0x2c loot.o
+                0x08005344                loot_manual_add
  .text.select_band_filter
-                0x080052b8       0x20 fc.o
+                0x08005370       0x20 fc.o
  .text.switch_band
-                0x080052d8       0x24 fc.o
+                0x08005390       0x24 fc.o
  .text.enable_scan
-                0x080052fc       0x3c fc.o
+                0x080053b4       0x3c fc.o
  .text.resume_scan
-                0x08005338       0x12 fc.o
- *fill*         0x0800534a        0x2 
+                0x080053f0       0x12 fc.o
+ *fill*         0x08005402        0x2 
  .text.fc_start
-                0x0800534c       0xb4 fc.o
-                0x0800534c                fc_start
- .text.fc_stop  0x08005400       0xbc fc.o
-                0x08005400                fc_stop
+                0x08005404       0xb4 fc.o
+                0x08005404                fc_start
+ .text.fc_stop  0x080054b8       0xbc fc.o
+                0x080054b8                fc_stop
  .text.fc_active
-                0x080054bc       0x10 fc.o
-                0x080054bc                fc_active
+                0x08005574       0x10 fc.o
+                0x08005574                fc_active
  .text.fc_state
-                0x080054cc        0xc fc.o
-                0x080054cc                fc_state
- .text.fc_freq  0x080054d8       0x44 fc.o
-                0x080054d8                fc_freq
- .text.fc_rssi  0x0800551c        0xc fc.o
-                0x0800551c                fc_rssi
+                0x08005584        0xc fc.o
+                0x08005584                fc_state
+ .text.fc_freq  0x08005590       0x44 fc.o
+                0x08005590                fc_freq
+ .text.fc_rssi  0x080055d4        0xc fc.o
+                0x080055d4                fc_rssi
  .text.fc_band_name
-                0x08005528       0x18 fc.o
-                0x08005528                fc_band_name
+                0x080055e0       0x18 fc.o
+                0x080055e0                fc_band_name
  .text.fc_next_band
-                0x08005540       0x20 fc.o
-                0x08005540                fc_next_band
+                0x080055f8       0x20 fc.o
+                0x080055f8                fc_next_band
  .text.fc_band_step
-                0x08005560       0x44 fc.o
-                0x08005560                fc_band_step
+                0x08005618       0x44 fc.o
+                0x08005618                fc_band_step
  .text.fc_update
-                0x080055a4      0x1d0 fc.o
-                0x080055a4                fc_update
- .text.put_str  0x08005774       0x10 main.o
- .text.put_u32  0x08005784       0x78 main.o
- .text.fmt_mhz  0x080057fc       0x38 main.o
+                0x0800565c      0x1d0 fc.o
+                0x0800565c                fc_update
+ .text.put_str  0x0800582c       0x10 main.o
+ .text.put_u32  0x0800583c       0x78 main.o
+ .text.fmt_mhz  0x080058b4       0x38 main.o
  .text.edit_start
-                0x08005834       0x44 main.o
+                0x080058ec       0x44 main.o
  .text.edit_add
-                0x08005878       0xc0 main.o
+                0x08005930       0xc0 main.o
  .text.draw_status_line
-                0x08005938       0x22 main.o
- *fill*         0x0800595a        0x2 
- .text.set_msg  0x0800595c       0x38 main.o
+                0x080059f0       0x22 main.o
+ *fill*         0x08005a12        0x2 
+ .text.set_msg  0x08005a14       0x38 main.o
  .text.stop_modes
-                0x08005994       0x2c main.o
+                0x08005a4c       0x2c main.o
  .text.open_loot
-                0x080059c0       0x24 main.o
+                0x08005a78       0x24 main.o
  .text.edit_confirm.part.0
-                0x080059e4       0xf8 main.o
+                0x08005a9c       0xf8 main.o
  .text.edit_abort
-                0x08005adc       0x20 main.o
+                0x08005b94       0x20 main.o
  .text.edit_backspace
-                0x08005afc       0x58 main.o
+                0x08005bb4       0x58 main.o
  .text.put_signed.constprop.0
-                0x08005b54       0x1c main.o
+                0x08005c0c       0x1c main.o
  .text.startup.main
-                0x08005b70     0x132c main.o
-                0x08005b70                main
- .text          0x08006e9c       0x14 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_sqi.o)
-                0x08006e9c                __gnu_thumb1_case_sqi
- .text          0x08006eb0       0x14 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_uqi.o)
-                0x08006eb0                __gnu_thumb1_case_uqi
- .text          0x08006ec4       0x14 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_shi.o)
-                0x08006ec4                __gnu_thumb1_case_shi
- .text          0x08006ed8      0x114 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_udivsi3.o)
-                0x08006ed8                __udivsi3
-                0x08006ed8                __aeabi_uidiv
-                0x08006fe4                __aeabi_uidivmod
- .text          0x08006fec      0x1d4 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_divsi3.o)
-                0x08006fec                __aeabi_idiv
-                0x08006fec                __divsi3
-                0x080071b8                __aeabi_idivmod
- .text          0x080071c0        0x4 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_dvmd_tls.o)
-                0x080071c0                __aeabi_ldiv0
-                0x080071c0                __aeabi_idiv0
+                0x08005c28     0x132c main.o
+                0x08005c28                main
+ .text          0x08006f54       0x14 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_sqi.o)
+                0x08006f54                __gnu_thumb1_case_sqi
+ .text          0x08006f68       0x14 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_uqi.o)
+                0x08006f68                __gnu_thumb1_case_uqi
+ .text          0x08006f7c       0x14 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_shi.o)
+                0x08006f7c                __gnu_thumb1_case_shi
+ .text          0x08006f90      0x114 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_udivsi3.o)
+                0x08006f90                __udivsi3
+                0x08006f90                __aeabi_uidiv
+                0x0800709c                __aeabi_uidivmod
+ .text          0x080070a4      0x1d4 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_divsi3.o)
+                0x080070a4                __aeabi_idiv
+                0x080070a4                __divsi3
+                0x08007270                __aeabi_idivmod
+ .text          0x08007278        0x4 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_dvmd_tls.o)
+                0x08007278                __aeabi_ldiv0
+                0x08007278                __aeabi_idiv0
  *(.rodata*)
  .rodata.FONT5X7
-                0x080071c4      0x140 gfx.o
- .rodata.map.0  0x08007304       0x10 keys.o
+                0x0800727c      0x140 gfx.o
+ .rodata.map.0  0x080073bc       0x10 keys.o
  .rodata.si_acquire.str1.1
-                0x08007314      0x2b7 si4732.o
+                0x080073cc      0x2b7 si4732.o
                                   0x8 (size before relaxing)
  .rodata.am_patch
-                0x080075cb      0x4b0 si4732.o
+                0x08007683      0x4b0 si4732.o
  .rodata.ssb_patch
-                0x08007a7b     0x27e0 si4732.o
+                0x08007b33     0x27e0 si4732.o
  .rodata.band_type_name.str1.1
-                0x0800a25b        0x2 bands.o
+                0x0800a313        0x2 bands.o
  .rodata.str1.1
-                0x0800a25b       0x9b bands.o
- *fill*         0x0800a25b        0x1 
+                0x0800a313       0x9b bands.o
+ *fill*         0x0800a313        0x1 
  .rodata.CSWTCH.14
-                0x0800a25c       0x14 bands.o
+                0x0800a314       0x14 bands.o
  .rodata.CSWTCH.12
-                0x0800a270        0xc bands.o
- .rodata.BANDS  0x0800a27c      0x2bc bands.o
+                0x0800a328        0xc bands.o
+ .rodata.BANDS  0x0800a334      0x2bc bands.o
  .rodata.radio_device_name.str1.1
-                0x0800a538        0x6 radio.o
+                0x0800a5f0        0x6 radio.o
  .rodata.radio_ant_name.str1.1
-                0x0800a538        0xb radio.o
+                0x0800a5f0        0xb radio.o
  .rodata.radio_conn_name.str1.1
-                0x0800a538        0x5 radio.o
+                0x0800a5f0        0x5 radio.o
  .rodata.str1.1
-                0x0800a538        0xb radio.o
+                0x0800a5f0        0xb radio.o
  .rodata.CSWTCH.81
-                0x0800a538       0x10 radio.o
+                0x0800a5f0       0x10 radio.o
  .rodata.CSWTCH.48
-                0x0800a548        0x3 radio.o
- *fill*         0x0800a54b        0x1 
- .rodata.STEPS  0x0800a54c       0x3c scan.o
+                0x0800a600        0x3 radio.o
+ *fill*         0x0800a603        0x1 
+ .rodata.STEPS  0x0800a604       0x3c scan.o
  .rodata.str1.1
-                0x0800a588        0xc fc.o
+                0x0800a640        0xc fc.o
  .rodata.FC_BANDS
-                0x0800a588       0x3c fc.o
+                0x0800a640       0x3c fc.o
  .rodata.edit_confirm.part.0.str1.1
-                0x0800a5c4       0x1d main.o
+                0x0800a67c       0x1d main.o
  .rodata.main.str1.1
-                0x0800a5c4      0x219 main.o
+                0x0800a67c      0x219 main.o
  .rodata.SMETER_TICKS
-                0x0800a5c4       0x18 main.o
- .rodata.POW10  0x0800a5dc       0x18 main.o
-                0x0800a7e0                        . = ALIGN (0x4)
+                0x0800a67c       0x18 main.o
+ .rodata.POW10  0x0800a694       0x18 main.o
+                0x0800a898                        . = ALIGN (0x4)
 
-.glue_7         0x0800a5f4        0x0
- .glue_7        0x0800a5f4        0x0 linker stubs
+.glue_7         0x0800a6ac        0x0
+ .glue_7        0x0800a6ac        0x0 linker stubs
 
-.glue_7t        0x0800a5f4        0x0
- .glue_7t       0x0800a5f4        0x0 linker stubs
+.glue_7t        0x0800a6ac        0x0
+ .glue_7t       0x0800a6ac        0x0 linker stubs
 
-.vfp11_veneer   0x0800a5f4        0x0
- .vfp11_veneer  0x0800a5f4        0x0 linker stubs
+.vfp11_veneer   0x0800a6ac        0x0
+ .vfp11_veneer  0x0800a6ac        0x0 linker stubs
 
-.v4_bx          0x0800a5f4        0x0
- .v4_bx         0x0800a5f4        0x0 linker stubs
+.v4_bx          0x0800a6ac        0x0
+ .v4_bx         0x0800a6ac        0x0 linker stubs
 
-.iplt           0x0800a5f4        0x0
- .iplt          0x0800a5f4        0x0 startup.o
+.iplt           0x0800a6ac        0x0
+ .iplt          0x0800a6ac        0x0 startup.o
 
-.rel.dyn        0x0800a5f4        0x0
- .rel.iplt      0x0800a5f4        0x0 startup.o
+.rel.dyn        0x0800a6ac        0x0
+ .rel.iplt      0x0800a6ac        0x0 startup.o
 
-.data           0x20000000       0x1c load address 0x0800a5f4
+.data           0x20000000       0x1c load address 0x0800a6ac
                 0x20000000                        . = ALIGN (0x4)
                 0x20000000                        _sdata = .
  *(.data*)
@@ -782,12 +787,12 @@ LOAD /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a
  .data.s_start  0x20000018        0x4 scan.o
                 0x2000001c                        . = ALIGN (0x4)
                 0x2000001c                        _edata = .
-                0x0800a5f4                        _sidata = LOADADDR (.data)
+                0x0800a6ac                        _sidata = LOADADDR (.data)
 
-.igot.plt       0x2000001c        0x0 load address 0x0800a610
+.igot.plt       0x2000001c        0x0 load address 0x0800a6c8
  .igot.plt      0x2000001c        0x0 startup.o
 
-.bss            0x2000001c      0xbac load address 0x0800a610
+.bss            0x2000001c      0xbac load address 0x0800a6c8
                 0x2000001c                        . = ALIGN (0x4)
                 0x2000001c                        _sbss = .
  *(.bss*)
@@ -805,33 +810,35 @@ LOAD /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a
  *fill*         0x2000082a        0x2 
  .bss.s_press_ms
                 0x2000082c        0x4 keys.o
- .bss.s_count   0x20000830        0x1 keys.o
+ .bss.s_adc_div
+                0x20000830        0x1 keys.o
+ .bss.s_count   0x20000831        0x1 keys.o
  .bss.s_patch_ok
-                0x20000831        0x1 si4732.o
- .bss.s_family  0x20000832        0x1 si4732.o
- .bss.s_hw      0x20000833        0x1 si4732.o
- .bss.s_on      0x20000834        0x1 si4732.o
+                0x20000832        0x1 si4732.o
+ .bss.s_family  0x20000833        0x1 si4732.o
+ .bss.s_hw      0x20000834        0x1 si4732.o
+ .bss.s_on      0x20000835        0x1 si4732.o
  .bss.s_present
-                0x20000835        0x1 si4732.o
- .bss.s_conn    0x20000836        0x2 bk4819.o
+                0x20000836        0x1 si4732.o
+ *fill*         0x20000837        0x1 
+ .bss.s_conn    0x20000838        0x2 bk4819.o
  .bss.s_rssi_valid
-                0x20000838        0x1 radio.o
- *fill*         0x20000839        0x1 
+                0x2000083a        0x1 radio.o
+ *fill*         0x2000083b        0x1 
  .bss.s_rssi_dbm
-                0x2000083a        0x2 radio.o
+                0x2000083c        0x2 radio.o
  .bss.s_rssi_pct
-                0x2000083c        0x1 radio.o
+                0x2000083e        0x1 radio.o
  .bss.s_sql_forced
-                0x2000083d        0x1 radio.o
- .bss.s_audio   0x2000083e        0x1 radio.o
- .bss.s_conn_mode
                 0x2000083f        0x1 radio.o
- .bss.s_ant_mode
-                0x20000840        0x1 radio.o
- .bss.active_vfo
+ .bss.s_audio   0x20000840        0x1 radio.o
+ .bss.s_conn_mode
                 0x20000841        0x1 radio.o
-                0x20000841                active_vfo
- *fill*         0x20000842        0x2 
+ .bss.s_ant_mode
+                0x20000842        0x1 radio.o
+ .bss.active_vfo
+                0x20000843        0x1 radio.o
+                0x20000843                active_vfo
  .bss.vfos      0x20000844       0x20 radio.o
                 0x20000844                vfos
  .bss.s_saved_valid
@@ -944,208 +951,208 @@ LOAD /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a
 OUTPUT(alpha.elf elf32-littlearm)
 LOAD linker stubs
 
-.debug_info     0x00000000     0xca23
+.debug_info     0x00000000     0xcb9a
  .debug_info    0x00000000      0x145 startup.o
- .debug_info    0x00000145      0x35d hal.o
- .debug_info    0x000004a2      0x191 libc.o
- .debug_info    0x00000633      0x67e lcd.o
- .debug_info    0x00000cb1      0xb19 gfx.o
- .debug_info    0x000017ca      0x9b8 keys.o
- .debug_info    0x00002182     0x19f2 si4732.o
- .debug_info    0x00003b74     0x1216 bk4819.o
- .debug_info    0x00004d8a      0x365 bands.o
- .debug_info    0x000050ef     0x1189 radio.o
- .debug_info    0x00006278      0xe4d scan.o
- .debug_info    0x000070c5      0xf97 bandapp.o
- .debug_info    0x0000805c      0x621 loot.o
- .debug_info    0x0000867d      0xb51 fc.o
- .debug_info    0x000091ce     0x370a main.o
- .debug_info    0x0000c8d8       0x31 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_sqi.o)
- .debug_info    0x0000c909       0x31 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_uqi.o)
- .debug_info    0x0000c93a       0x31 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_shi.o)
- .debug_info    0x0000c96b       0x3e /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_udivsi3.o)
- .debug_info    0x0000c9a9       0x3e /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_divsi3.o)
- .debug_info    0x0000c9e7       0x3c /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_dvmd_tls.o)
+ .debug_info    0x00000145      0x3b7 hal.o
+ .debug_info    0x000004fc      0x191 libc.o
+ .debug_info    0x0000068d      0x67e lcd.o
+ .debug_info    0x00000d0b      0xb19 gfx.o
+ .debug_info    0x00001824      0xad5 keys.o
+ .debug_info    0x000022f9     0x19f2 si4732.o
+ .debug_info    0x00003ceb     0x1216 bk4819.o
+ .debug_info    0x00004f01      0x365 bands.o
+ .debug_info    0x00005266     0x1189 radio.o
+ .debug_info    0x000063ef      0xe4d scan.o
+ .debug_info    0x0000723c      0xf97 bandapp.o
+ .debug_info    0x000081d3      0x621 loot.o
+ .debug_info    0x000087f4      0xb51 fc.o
+ .debug_info    0x00009345     0x370a main.o
+ .debug_info    0x0000ca4f       0x31 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_sqi.o)
+ .debug_info    0x0000ca80       0x31 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_uqi.o)
+ .debug_info    0x0000cab1       0x31 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_shi.o)
+ .debug_info    0x0000cae2       0x3e /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_udivsi3.o)
+ .debug_info    0x0000cb20       0x3e /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_divsi3.o)
+ .debug_info    0x0000cb5e       0x3c /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_dvmd_tls.o)
 
-.debug_abbrev   0x00000000     0x2c5a
+.debug_abbrev   0x00000000     0x2c93
  .debug_abbrev  0x00000000       0xf6 startup.o
  .debug_abbrev  0x000000f6      0x17d hal.o
  .debug_abbrev  0x00000273       0xcc libc.o
  .debug_abbrev  0x0000033f      0x1b3 lcd.o
  .debug_abbrev  0x000004f2      0x2a0 gfx.o
- .debug_abbrev  0x00000792      0x29f keys.o
- .debug_abbrev  0x00000a31      0x4b2 si4732.o
- .debug_abbrev  0x00000ee3      0x34c bk4819.o
- .debug_abbrev  0x0000122f      0x16e bands.o
- .debug_abbrev  0x0000139d      0x475 radio.o
- .debug_abbrev  0x00001812      0x433 scan.o
- .debug_abbrev  0x00001c45      0x485 bandapp.o
- .debug_abbrev  0x000020ca      0x257 loot.o
- .debug_abbrev  0x00002321      0x319 fc.o
- .debug_abbrev  0x0000263a      0x532 main.o
- .debug_abbrev  0x00002b6c       0x28 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_sqi.o)
- .debug_abbrev  0x00002b94       0x28 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_uqi.o)
- .debug_abbrev  0x00002bbc       0x28 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_shi.o)
- .debug_abbrev  0x00002be4       0x28 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_udivsi3.o)
- .debug_abbrev  0x00002c0c       0x28 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_divsi3.o)
- .debug_abbrev  0x00002c34       0x26 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_dvmd_tls.o)
+ .debug_abbrev  0x00000792      0x2d8 keys.o
+ .debug_abbrev  0x00000a6a      0x4b2 si4732.o
+ .debug_abbrev  0x00000f1c      0x34c bk4819.o
+ .debug_abbrev  0x00001268      0x16e bands.o
+ .debug_abbrev  0x000013d6      0x475 radio.o
+ .debug_abbrev  0x0000184b      0x433 scan.o
+ .debug_abbrev  0x00001c7e      0x485 bandapp.o
+ .debug_abbrev  0x00002103      0x257 loot.o
+ .debug_abbrev  0x0000235a      0x319 fc.o
+ .debug_abbrev  0x00002673      0x532 main.o
+ .debug_abbrev  0x00002ba5       0x28 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_sqi.o)
+ .debug_abbrev  0x00002bcd       0x28 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_uqi.o)
+ .debug_abbrev  0x00002bf5       0x28 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_shi.o)
+ .debug_abbrev  0x00002c1d       0x28 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_udivsi3.o)
+ .debug_abbrev  0x00002c45       0x28 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_divsi3.o)
+ .debug_abbrev  0x00002c6d       0x26 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_dvmd_tls.o)
 
 .debug_loclists
-                0x00000000     0x4b97
+                0x00000000     0x4b81
  .debug_loclists
                 0x00000000       0x47 startup.o
  .debug_loclists
-                0x00000047      0x12c hal.o
+                0x00000047      0x171 hal.o
  .debug_loclists
-                0x00000173      0x1d6 libc.o
+                0x000001b8      0x1d6 libc.o
  .debug_loclists
-                0x00000349      0x145 lcd.o
+                0x0000038e      0x145 lcd.o
  .debug_loclists
-                0x0000048e      0x94a gfx.o
+                0x000004d3      0x94a gfx.o
  .debug_loclists
-                0x00000dd8      0x4c1 keys.o
+                0x00000e1d      0x466 keys.o
  .debug_loclists
-                0x00001299      0x81c si4732.o
+                0x00001283      0x81c si4732.o
  .debug_loclists
-                0x00001ab5      0x33b bk4819.o
+                0x00001a9f      0x33b bk4819.o
  .debug_loclists
-                0x00001df0      0x22e bands.o
+                0x00001dda      0x22e bands.o
  .debug_loclists
-                0x0000201e      0x746 radio.o
+                0x00002008      0x746 radio.o
  .debug_loclists
-                0x00002764      0x434 scan.o
+                0x0000274e      0x434 scan.o
  .debug_loclists
-                0x00002b98      0x4b6 bandapp.o
+                0x00002b82      0x4b6 bandapp.o
  .debug_loclists
-                0x0000304e      0x454 loot.o
+                0x00003038      0x454 loot.o
  .debug_loclists
-                0x000034a2      0x1f2 fc.o
+                0x0000348c      0x1f2 fc.o
  .debug_loclists
-                0x00003694     0x1503 main.o
+                0x0000367e     0x1503 main.o
 
-.debug_aranges  0x00000000      0x8f0
+.debug_aranges  0x00000000      0x900
  .debug_aranges
                 0x00000000       0x28 startup.o
  .debug_aranges
-                0x00000028       0x68 hal.o
+                0x00000028       0x70 hal.o
  .debug_aranges
-                0x00000090       0x30 libc.o
+                0x00000098       0x30 libc.o
  .debug_aranges
-                0x000000c0       0x30 lcd.o
+                0x000000c8       0x30 lcd.o
  .debug_aranges
-                0x000000f0       0x80 gfx.o
+                0x000000f8       0x80 gfx.o
  .debug_aranges
-                0x00000170       0x30 keys.o
+                0x00000178       0x38 keys.o
  .debug_aranges
-                0x000001a0       0xf8 si4732.o
+                0x000001b0       0xf8 si4732.o
  .debug_aranges
-                0x00000298       0xd0 bk4819.o
+                0x000002a8       0xd0 bk4819.o
  .debug_aranges
-                0x00000368       0x58 bands.o
+                0x00000378       0x58 bands.o
  .debug_aranges
-                0x000003c0      0x140 radio.o
+                0x000003d0      0x140 radio.o
  .debug_aranges
-                0x00000500       0xe0 scan.o
+                0x00000510       0xe0 scan.o
  .debug_aranges
-                0x000005e0       0xd0 bandapp.o
+                0x000005f0       0xd0 bandapp.o
  .debug_aranges
-                0x000006b0       0x70 loot.o
+                0x000006c0       0x70 loot.o
  .debug_aranges
-                0x00000720       0x88 fc.o
+                0x00000730       0x88 fc.o
  .debug_aranges
-                0x000007a8       0x88 main.o
+                0x000007b8       0x88 main.o
  .debug_aranges
-                0x00000830       0x20 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_sqi.o)
+                0x00000840       0x20 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_sqi.o)
  .debug_aranges
-                0x00000850       0x20 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_uqi.o)
+                0x00000860       0x20 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_uqi.o)
  .debug_aranges
-                0x00000870       0x20 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_shi.o)
+                0x00000880       0x20 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_shi.o)
  .debug_aranges
-                0x00000890       0x20 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_udivsi3.o)
+                0x000008a0       0x20 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_udivsi3.o)
  .debug_aranges
-                0x000008b0       0x20 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_divsi3.o)
+                0x000008c0       0x20 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_divsi3.o)
  .debug_aranges
-                0x000008d0       0x20 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_dvmd_tls.o)
+                0x000008e0       0x20 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_dvmd_tls.o)
 
 .debug_rnglists
-                0x00000000      0xd7e
+                0x00000000      0xd61
  .debug_rnglists
                 0x00000000       0x19 startup.o
  .debug_rnglists
-                0x00000019       0x49 hal.o
+                0x00000019       0x4f hal.o
  .debug_rnglists
-                0x00000062       0x1f libc.o
+                0x00000068       0x1f libc.o
  .debug_rnglists
-                0x00000081       0x69 lcd.o
+                0x00000087       0x69 lcd.o
  .debug_rnglists
-                0x000000ea      0x13d gfx.o
+                0x000000f0      0x13d gfx.o
  .debug_rnglists
-                0x00000227       0xe8 keys.o
+                0x0000022d       0xc5 keys.o
  .debug_rnglists
-                0x0000030f      0x186 si4732.o
+                0x000002f2      0x186 si4732.o
  .debug_rnglists
-                0x00000495       0xf6 bk4819.o
+                0x00000478       0xf6 bk4819.o
  .debug_rnglists
-                0x0000058b       0x6a bands.o
+                0x0000056e       0x6a bands.o
  .debug_rnglists
-                0x000005f5      0x147 radio.o
+                0x000005d8      0x147 radio.o
  .debug_rnglists
-                0x0000073c      0x134 scan.o
+                0x0000071f      0x134 scan.o
  .debug_rnglists
-                0x00000870      0x165 bandapp.o
+                0x00000853      0x165 bandapp.o
  .debug_rnglists
-                0x000009d5       0xcb loot.o
+                0x000009b8       0xcb loot.o
  .debug_rnglists
-                0x00000aa0       0xa0 fc.o
+                0x00000a83       0xa0 fc.o
  .debug_rnglists
-                0x00000b40      0x23e main.o
+                0x00000b23      0x23e main.o
 
-.debug_line     0x00000000     0x7b3f
+.debug_line     0x00000000     0x7c14
  .debug_line    0x00000000       0xde startup.o
- .debug_line    0x000000de      0x24a hal.o
- .debug_line    0x00000328      0x104 libc.o
- .debug_line    0x0000042c      0x21d lcd.o
- .debug_line    0x00000649      0x5f9 gfx.o
- .debug_line    0x00000c42      0x655 keys.o
- .debug_line    0x00001297      0xfcf si4732.o
- .debug_line    0x00002266      0x6b9 bk4819.o
- .debug_line    0x0000291f      0x25a bands.o
- .debug_line    0x00002b79      0xc05 radio.o
- .debug_line    0x0000377e      0xcba scan.o
- .debug_line    0x00004438      0xbe4 bandapp.o
- .debug_line    0x0000501c      0x4ef loot.o
- .debug_line    0x0000550b      0x791 fc.o
- .debug_line    0x00005c9c     0x1caf main.o
- .debug_line    0x0000794b       0x52 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_sqi.o)
- .debug_line    0x0000799d       0x52 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_uqi.o)
- .debug_line    0x000079ef       0x53 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_shi.o)
- .debug_line    0x00007a42       0x56 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_udivsi3.o)
- .debug_line    0x00007a98       0x5d /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_divsi3.o)
- .debug_line    0x00007af5       0x4a /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_dvmd_tls.o)
+ .debug_line    0x000000de      0x28c hal.o
+ .debug_line    0x0000036a      0x104 libc.o
+ .debug_line    0x0000046e      0x21d lcd.o
+ .debug_line    0x0000068b      0x5f9 gfx.o
+ .debug_line    0x00000c84      0x6e8 keys.o
+ .debug_line    0x0000136c      0xfcf si4732.o
+ .debug_line    0x0000233b      0x6b9 bk4819.o
+ .debug_line    0x000029f4      0x25a bands.o
+ .debug_line    0x00002c4e      0xc05 radio.o
+ .debug_line    0x00003853      0xcba scan.o
+ .debug_line    0x0000450d      0xbe4 bandapp.o
+ .debug_line    0x000050f1      0x4ef loot.o
+ .debug_line    0x000055e0      0x791 fc.o
+ .debug_line    0x00005d71     0x1caf main.o
+ .debug_line    0x00007a20       0x52 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_sqi.o)
+ .debug_line    0x00007a72       0x52 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_uqi.o)
+ .debug_line    0x00007ac4       0x53 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_shi.o)
+ .debug_line    0x00007b17       0x56 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_udivsi3.o)
+ .debug_line    0x00007b6d       0x5d /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_divsi3.o)
+ .debug_line    0x00007bca       0x4a /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_dvmd_tls.o)
 
-.debug_str      0x00000000     0x17d0
- .debug_str     0x00000000     0x17d0 startup.o
+.debug_str      0x00000000     0x17ff
+ .debug_str     0x00000000     0x17ff startup.o
                                 0x1f3 (size before relaxing)
- .debug_str     0x000017d0      0x25c hal.o
- .debug_str     0x000017d0      0x172 libc.o
- .debug_str     0x000017d0      0x23d lcd.o
- .debug_str     0x000017d0      0x2de gfx.o
- .debug_str     0x000017d0      0x349 keys.o
- .debug_str     0x000017d0      0x545 si4732.o
- .debug_str     0x000017d0      0x414 bk4819.o
- .debug_str     0x000017d0      0x291 bands.o
- .debug_str     0x000017d0      0x6fe radio.o
- .debug_str     0x000017d0      0x5ba scan.o
- .debug_str     0x000017d0      0x590 bandapp.o
- .debug_str     0x000017d0      0x2a8 loot.o
- .debug_str     0x000017d0      0x52c fc.o
- .debug_str     0x000017d0      0xb35 main.o
- .debug_str     0x000017d0       0xb9 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_sqi.o)
- .debug_str     0x000017d0       0xb9 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_uqi.o)
- .debug_str     0x000017d0       0xb9 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_shi.o)
- .debug_str     0x000017d0       0xbe /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_udivsi3.o)
- .debug_str     0x000017d0       0xbc /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_divsi3.o)
- .debug_str     0x000017d0       0xbf /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_dvmd_tls.o)
+ .debug_str     0x000017ff      0x26d hal.o
+ .debug_str     0x000017ff      0x172 libc.o
+ .debug_str     0x000017ff      0x23d lcd.o
+ .debug_str     0x000017ff      0x2de gfx.o
+ .debug_str     0x000017ff      0x378 keys.o
+ .debug_str     0x000017ff      0x545 si4732.o
+ .debug_str     0x000017ff      0x414 bk4819.o
+ .debug_str     0x000017ff      0x291 bands.o
+ .debug_str     0x000017ff      0x6fe radio.o
+ .debug_str     0x000017ff      0x5ba scan.o
+ .debug_str     0x000017ff      0x590 bandapp.o
+ .debug_str     0x000017ff      0x2a8 loot.o
+ .debug_str     0x000017ff      0x52c fc.o
+ .debug_str     0x000017ff      0xb35 main.o
+ .debug_str     0x000017ff       0xb9 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_sqi.o)
+ .debug_str     0x000017ff       0xb9 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_uqi.o)
+ .debug_str     0x000017ff       0xb9 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_shi.o)
+ .debug_str     0x000017ff       0xbe /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_udivsi3.o)
+ .debug_str     0x000017ff       0xbc /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_divsi3.o)
+ .debug_str     0x000017ff       0xbf /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_dvmd_tls.o)
 
 .comment        0x00000000       0x26
  .comment       0x00000000       0x26 startup.o
@@ -1210,24 +1217,24 @@ LOAD linker stubs
  .ARM.attributes
                 0x0000032a       0x1e /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_dvmd_tls.o)
 
-.debug_frame    0x00000000     0x1554
+.debug_frame    0x00000000     0x1588
  .debug_frame   0x00000000       0x38 startup.o
- .debug_frame   0x00000038       0xdc hal.o
- .debug_frame   0x00000114       0x50 libc.o
- .debug_frame   0x00000164       0x68 lcd.o
- .debug_frame   0x000001cc      0x1a0 gfx.o
- .debug_frame   0x0000036c       0x5c keys.o
- .debug_frame   0x000003c8      0x2b4 si4732.o
- .debug_frame   0x0000067c      0x24c bk4819.o
- .debug_frame   0x000008c8       0xa4 bands.o
- .debug_frame   0x0000096c      0x35c radio.o
- .debug_frame   0x00000cc8      0x228 scan.o
- .debug_frame   0x00000ef0      0x21c bandapp.o
- .debug_frame   0x0000110c      0x124 loot.o
- .debug_frame   0x00001230      0x15c fc.o
- .debug_frame   0x0000138c      0x188 main.o
- .debug_frame   0x00001514       0x20 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_udivsi3.o)
- .debug_frame   0x00001534       0x20 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_divsi3.o)
+ .debug_frame   0x00000038       0xf8 hal.o
+ .debug_frame   0x00000130       0x50 libc.o
+ .debug_frame   0x00000180       0x68 lcd.o
+ .debug_frame   0x000001e8      0x1a0 gfx.o
+ .debug_frame   0x00000388       0x74 keys.o
+ .debug_frame   0x000003fc      0x2b4 si4732.o
+ .debug_frame   0x000006b0      0x24c bk4819.o
+ .debug_frame   0x000008fc       0xa4 bands.o
+ .debug_frame   0x000009a0      0x35c radio.o
+ .debug_frame   0x00000cfc      0x228 scan.o
+ .debug_frame   0x00000f24      0x21c bandapp.o
+ .debug_frame   0x00001140      0x124 loot.o
+ .debug_frame   0x00001264      0x15c fc.o
+ .debug_frame   0x000013c0      0x188 main.o
+ .debug_frame   0x00001548       0x20 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_udivsi3.o)
+ .debug_frame   0x00001568       0x20 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_divsi3.o)
 
 .debug_line_str
                 0x00000000       0x97
@@ -1478,6 +1485,8 @@ gpio_set                                          hal.o
                                                   si4732.o
                                                   keys.o
                                                   lcd.o
+gpio_speed                                        hal.o
+                                                  keys.o
 hal_init                                          hal.o
                                                   main.o
 keys_current                                      keys.o
