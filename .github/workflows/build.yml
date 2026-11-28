@@ -28,23 +28,39 @@ jobs:
       - name: Build alpha
         run: make -C src
 
-      - name: Stage artifacts
+      - name: Stage flashable image
+        id: stage
         run: |
           mkdir -p dist
-          cp src/alpha.bin src/alpha.hex src/alpha.flash.bin src/alpha.map dist/
-          cd dist && sha256sum alpha.bin alpha.hex alpha.flash.bin alpha.map > SHA256SUMS
+          name="rt860-fagci-$(date -u +%Y-%m-%d-%H%M).bin"
+          cp src/alpha.bin "dist/$name"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "asset=dist/$name" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: alpha-firmware
-          path: dist/
+          name: ${{ steps.stage.outputs.name }}
+          path: ${{ steps.stage.outputs.asset }}
           if-no-files-found: error
+
+      - name: Remove old release assets
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="${GITHUB_REF#refs/tags/}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release view "$tag" --json assets -q '.assets[].name' |
+              while read -r asset; do
+                [ -n "$asset" ] && gh release delete-asset "$tag" "$asset" -y
+              done
+          fi
 
       - name: Publish release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/*
+          files: ${{ steps.stage.outputs.asset }}
           generate_release_notes: true
 
   legacy:
