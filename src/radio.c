@@ -18,7 +18,7 @@ Vfo vfos[2];
 uint8_t active_vfo;
 
 static uint8_t s_ant_mode; /* 0 auto, 1 VHF, 2 UHF, 3 HF */
-static uint8_t s_conn_mode; /* 0 auto, 1 A(0x20), 2 B(0x04), 3 A|B, 4 none */
+static uint8_t s_conn_mode; /* 0 A1 (левый/основной), 1 A2 (средний/КВ) */
 static bool s_audio;
 static bool s_sql_forced;
 static uint8_t s_rssi_pct;
@@ -80,22 +80,16 @@ static uint16_t ant_filter(uint32_t f10)
     }
 }
 
-/* Переключатель разъёма в REG33: в AUTO КВ идёт на B, VHF/UHF на A. */
-static uint16_t conn_bits(uint32_t f10)
+/* Переключатель разъёма в REG33: A1 — левый (основной), A2 — средний/КВ. */
+static uint16_t conn_bits(void)
 {
-    switch (s_conn_mode) {
-    case 1: return BK_CONN_A;
-    case 2: return BK_CONN_B;
-    case 3: return BK_CONN_A | BK_CONN_B;
-    case 4: return 0u;
-    default: return f10 < HF_HIGH ? BK_CONN_B : 0u;
-    }
+    return s_conn_mode ? BK_CONN_B : 0u;
 }
 
 static void apply_rf(uint32_t f10)
 {
     bk_select_filter(ant_filter(f10));
-    bk_select_conn(conn_bits(f10));
+    bk_select_conn(conn_bits());
 }
 
 static void apply_audio_pin(void)
@@ -400,32 +394,26 @@ bool radio_manual_receiver(void)
 const char *radio_ant_name(void)
 {
     switch (s_ant_mode) {
-    case 1: return "VHF";
-    case 2: return "UHF";
+    case 1: return "VH";
+    case 2: return "UH";
     case 3: return "HF";
     default:
         switch (auto_filter(vfos[active_vfo].f10)) {
         case BK_FILTER_HF: return "HF";
-        case BK_FILTER_VHF: return "VHF";
-        default: return "UHF";
+        case BK_FILTER_VHF: return "VH";
+        default: return "UH";
         }
     }
 }
 
 const char *radio_conn_name(void)
 {
-    switch (s_conn_mode) {
-    case 1: return "A";
-    case 2: return "B";
-    case 3: return "AB";
-    case 4: return "OFF";
-    default: return "AUTO";
-    }
+    return s_conn_mode ? "A2" : "A1";
 }
 
 void radio_conn_next(void)
 {
-    s_conn_mode = (uint8_t)((s_conn_mode + 1u) % 5u);
+    s_conn_mode = (uint8_t)((s_conn_mode + 1u) % 2u);
     apply_rf(vfos[active_vfo].f10);
 }
 

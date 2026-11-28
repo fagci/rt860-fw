@@ -1,5 +1,6 @@
 #include "bands.h"
 #include "bandapp.h"
+#include "battery.h"
 #include "bk4819.h"
 #include "cmd.h"
 #include "fc.h"
@@ -18,6 +19,13 @@
 #define SCREEN_LOOT 1u
 
 #define MHZ_UNITS 100000u
+
+/* Сетка VFO: модуляция/ RX по верхнему краю крупных цифр, шаг и десятки
+ * герц — по их базовой линии. */
+#define VFO_BLOCK1_Y  8u
+#define VFO_BLOCK2_Y  33u
+#define VFO_STEP_DY   9u
+#define VFO_FREQ_RIGHT 112u
 
 static uint8_t s_screen;
 static uint8_t s_loot_sel;
@@ -62,17 +70,6 @@ static char *put_u32(char *p, uint32_t value, uint8_t min_digits)
     return p;
 }
 
-static char *put_signed(char *p, int16_t value, uint8_t min_digits)
-{
-    if (value < 0) {
-        *p++ = '-';
-        value = (int16_t)-value;
-    } else {
-        *p++ = '+';
-    }
-    return put_u32(p, (uint32_t)value, min_digits);
-}
-
 static int32_t convert_domain(int32_t v, int32_t a, int32_t b, int32_t c,
                               int32_t d)
 {
@@ -91,14 +88,12 @@ static const uint8_t SMETER_TICKS[2][12] = {
 };
 
 /* S-метр как UI_RSSIBar в k1-fw vfo1.c: полоса по dBm, высота по SNR,
- * насечки и цифра дБм справа. */
+ * насечки и цифра дБм справа. Если измерения недоступны — ничего не рисуем. */
 static void draw_smeter(uint8_t y)
 {
     gfx_fill_rect(0, y, GFX_WIDTH, 8u, 0u);
 
     if (vfos[active_vfo].radio != DEV_BK || !radio_rssi_valid()) {
-        gfx_text(0, y, "RSSI");
-        gfx_text_right(127u, y, "--");
         return;
     }
 
@@ -124,7 +119,7 @@ static void draw_smeter(uint8_t y)
         p = put_u32(p, (uint32_t)dbm, 2u);
     }
     *p = 0;
-    gfx_text_right(127u, y, num);
+    gfx_text_small_right(127u, (uint8_t)(y + 1u), num);
 
     uint8_t base = (uint8_t)(y + 7u);
     if (w) {
@@ -140,14 +135,66 @@ static void draw_smeter(uint8_t y)
     }
 }
 
-/* Все частоты показываем в МГц с 5 знаками — как в rt880-fw. */
-static void fmt_mhz(uint32_t f10, char *out)
+/* Точность после точки определяется шагом: 25 кГц -> 3 знака,
+   100 кГц -> 1, 1 кГц -> 3; для 50/500 Гц оставляем 5 знаков
+   (3 крупных + 2 мелких), чтобы не мельчить. */
+static uint8_t step_decimals(uint32_t step)
 {
+    uint8_t tz = 0u;
+    uint8_t dp;
+
+    if (!step) {
+        return 3u;
+    }
+    while ((step % 10u) == 0u) {
+        step /= 10u;
+        tz++;
+    }
+    dp = tz >= 5u ? 0u : (uint8_t)(5u - tz);
+    if (dp == 4u) {
+        dp = 5u;
+    }
+    return dp;
+}
+
+static void fmt_mhz(uint32_t f10, uint32_t step, char *out)
+{
+    uint8_t dp = step_decimals(step);
     char *p = out;
+
     p = put_u32(p, f10 / MHZ_UNITS, 1u);
-    *p++ = '.';
-    p = put_u32(p, f10 % MHZ_UNITS, 5u);
+    if (dp) {
+        *p++ = '.';
+        p = put_u32(p, (f10 % MHZ_UNITS) / POW10[5u - dp], dp);
+    }
     *p = 0;
+}
+
+/* Крупная частота: 123.456, десятки герц — отдельным мелким шрифтом.
+   Количество знаков задаёт шаг. */
+static void draw_freq(uint8_t y, uint32_t f10, uint32_t step, bool show_tens)
+{
+    uint8_t dp = step_decimals(step);
+    uint8_t big_dp = dp > 3u ? 3u : dp;
+    uint8_t small_dp = dp > 3u ? (uint8_t)(dp - 3u) : 0u;
+    uint32_t fp = f10 % MHZ_UNITS;
+    char buf[16];
+    char *p = buf;
+
+    p = put_u32(p, f10 / MHZ_UNITS, 1u);
+    if (big_dp) {
+        *p++ = '.';
+        p = put_u32(p, fp / POW10[5u - big_dp], big_dp);
+    }
+    *p = 0;
+    gfx_text2_right(VFO_FREQ_RIGHT, y, buf);
+
+    if (small_dp && show_tens) {
+        p = buf;
+        p = put_u32(p, fp % POW10[small_dp], small_dp);
+        *p = 0;
+        gfx_text_small_right(127u, (uint8_t)(y + VFO_STEP_DY), buf);
+    }
 }
 
 static void set_msg(const char *text)
@@ -354,119 +401,158 @@ static void draw_status_line(uint8_t y, const char *text)
     gfx_text(0, y, text);
 }
 
-static void draw_edit(void)
+static void draw_vfo_layout(bool editing);
+static void draw_status_bar(void);
+
+static void draw_scan_edit(void)
 {
     char line[24];
+    char buf[16];
+    char lo[12];
+    char hi[12];
     char *p;
 
     gfx_clear();
+    draw_status_bar();
+
     p = line;
-    if (s_edit_target == EDIT_SCAN_START) {
-        p = put_str(p, "SCAN LO MHz");
-    } else if (s_edit_target == EDIT_SCAN_END) {
-        p = put_str(p, "SCAN HI MHz");
-    } else {
-        p = put_str(p, "ENTRY MHz  ");
-        p = put_str(p, band_at(vfos[active_vfo].band)->name);
-    }
+    p = put_str(p, s_edit_target == EDIT_SCAN_START ? "SCAN LO" : "SCAN HI");
     *p = 0;
-    draw_status_line(0, line);
+    gfx_text_small(0, 8u, line);
 
-    char buf[16];
+    p = buf;
     if (s_len) {
-        p = buf;
         p = put_str(p, s_buf);
-        *p++ = '_';
-        *p = 0;
-    } else {
-        buf[0] = '_';
-        buf[1] = 0;
     }
-    gfx_text2_right(127, 10, buf);
+    *p++ = '_';
+    *p = 0;
+    gfx_text2_right(VFO_FREQ_RIGHT, 13, buf);
 
-    draw_status_line(26, "* : DOT   # : BACK");
-    draw_status_line(34, "MENU/PTT : OK");
-    draw_status_line(42, "* LONG : CANCEL");
-
-    char lim[24];
-    char lo[12];
-    char hi[12];
-    if (s_edit_target == EDIT_VFO) {
-        const Band *b = band_at(vfos[active_vfo].band);
-        fmt_mhz(b->start, lo);
-        fmt_mhz(b->end, hi);
-    } else {
-        fmt_mhz(scan_range_start(), lo);
-        fmt_mhz(scan_range_end(), hi);
-    }
-    p = lim;
+    fmt_mhz(scan_range_start(), scan_step(), lo);
+    fmt_mhz(scan_range_end(), scan_step(), hi);
+    p = line;
     p = put_str(p, lo);
     *p++ = '-';
     p = put_str(p, hi);
     *p = 0;
-    draw_status_line(50, lim);
-    draw_status_line(58, "SIDE1:BACK SIDE2:CLR");
+    gfx_text_small(0, 50, line);
+}
+
+static void draw_edit(void)
+{
+    if (s_edit_target == EDIT_VFO) {
+        draw_vfo_layout(true);
+    } else {
+        draw_scan_edit();
+    }
+}
+
+/* Батарея в статусной строке: мелкий вольтаж и иконка. */
+static void draw_battery_small(uint8_t y)
+{
+    uint8_t voltage = battery_voltage_01v();
+    char buf[8];
+    char *p = buf;
+
+    if (battery_valid()) {
+        p = put_u32(p, voltage / 10u, 1u);
+        *p++ = '.';
+        *p++ = (char)('0' + (voltage % 10u));
+        *p++ = 'V';
+    } else {
+        p = put_str(p, "--");
+    }
+    *p = 0;
+
+    uint8_t tx = (uint8_t)(115u - gfx_text_small_width(buf));
+    uint8_t bx = 117u;
+    gfx_text_small(tx, y, buf);
+
+    gfx_fill_rect(bx, y, 9u, 1u, 1u);
+    gfx_fill_rect(bx, (uint8_t)(y + 4u), 9u, 1u, 1u);
+    gfx_fill_rect(bx, y, 1u, 5u, 1u);
+    gfx_fill_rect((uint8_t)(bx + 8u), y, 1u, 5u, 1u);
+    gfx_fill_rect((uint8_t)(bx + 9u), (uint8_t)(y + 1u), 1u, 2u, 1u);
+    gfx_fill_rect((uint8_t)(bx + 1u), (uint8_t)(y + 1u), 7u, 3u, 0u);
+    if (battery_valid()) {
+        uint8_t w = (uint8_t)((battery_level() * 7u) / 15u);
+        if (w) {
+            gfx_fill_rect((uint8_t)(bx + 1u), (uint8_t)(y + 1u), w, 3u, 1u);
+        }
+    }
+}
+
+static char *put_step(char *p, uint32_t step);
+
+/* Единая статусная строка: приёмник, антенна, фильтр и батарея. */
+static void draw_status_bar(void)
+{
+    char line[24];
+    char *p = line;
+
+    p = put_str(p, radio_device_name());
+    *p++ = ' ';
+    p = put_str(p, radio_conn_name());
+    *p++ = ' ';
+    p = put_str(p, radio_ant_name());
+    *p = 0;
+    gfx_text_small(0, 0, line);
+    draw_battery_small(0u);
+    gfx_hline(0, 6u, GFX_WIDTH, 1u);
+}
+
+static void draw_vfo_block(uint8_t y, Vfo *v, bool active, bool editing,
+                           const char *label)
+{
+    char line[24];
+    char *p;
+
+    if (active) {
+        gfx_text_small_inv(1u, y, label);
+        if (radio_squelch_open()) {
+            gfx_text_small((uint8_t)(gfx_text_small_width(label) + 3u),
+                           y, "RX");
+        }
+    }
+    gfx_text_small_right(127u, y, mod_name(v->mod));
+
+    p = put_step(line, v->step);
+    *p = 0;
+    gfx_text_small(0, (uint8_t)(y + VFO_STEP_DY), line);
+
+    if (editing) {
+        char ibuf[16];
+        p = ibuf;
+        p = put_str(p, s_buf);
+        *p++ = '_';
+        *p = 0;
+        gfx_text2_right(VFO_FREQ_RIGHT, y, ibuf);
+    } else {
+        draw_freq(y, v->f10, v->step, true);
+    }
+}
+
+static void draw_vfo_layout(bool editing)
+{
+    gfx_clear();
+    draw_status_bar();
+
+    /* VFO A всегда сверху, VFO B снизу: зоны не переезжают. */
+    draw_vfo_block(VFO_BLOCK1_Y, &vfos[0], active_vfo == 0u,
+                   editing && active_vfo == 0u, "A");
+    draw_vfo_block(VFO_BLOCK2_Y, &vfos[1], active_vfo == 1u,
+                   editing && active_vfo == 1u, "B");
+
+    draw_smeter(48u);
+
+    if (s_msg[0] && (int32_t)(s_msg_until - millis()) > 0) {
+        gfx_text_small(0, 57u, s_msg);
+    }
 }
 
 static void draw_vfo(void)
 {
-    Vfo *v = &vfos[active_vfo];
-    const Band *b = band_at(v->band);
-    char line[24];
-    char fbuf[12];
-    char *p;
-
-    gfx_clear();
-
-    p = line;
-    p = put_str(p, active_vfo == 0u ? "A " : "B ");
-    p = put_str(p, b->name);
-    *p++ = ' ';
-    p = put_str(p, mod_name(v->mod));
-    *p++ = ' ';
-    p = put_str(p, radio_device_name());
-    *p++ = radio_manual_receiver() ? 'M' : 'A';
-    *p = 0;
-    draw_status_line(0, line);
-
-    fmt_mhz(v->f10, fbuf);
-    gfx_text2_right(127, 10, fbuf);
-
-    Vfo *o = &vfos[1u - active_vfo];
-    char obuf[12];
-    fmt_mhz(o->f10, obuf);
-    p = line;
-    p = put_str(p, active_vfo == 0u ? "B " : "A ");
-    p = put_str(p, obuf);
-    *p++ = ' ';
-    p = put_str(p, band_at(o->band)->name);
-    *p = 0;
-    draw_status_line(26, line);
-
-    draw_smeter(34u);
-
-    p = line;
-    p = put_str(p, "ANT:");
-    p = put_str(p, radio_conn_name());
-    *p++ = '/';
-    p = put_str(p, radio_ant_name());
-    *p = 0;
-    draw_status_line(42, line);
-
-    if (s_msg[0] && (int32_t)(s_msg_until - millis()) > 0) {
-        draw_status_line(50, s_msg);
-    } else {
-        p = line;
-        p = put_str(p, "TYPE:");
-        p = put_str(p, band_type_name(b->type));
-        p = put_str(p, "  STEP:");
-        p = put_u32(p, v->step / 100u, 1u);
-        *p++ = 'K';
-        *p = 0;
-        draw_status_line(50, line);
-    }
-
-    draw_status_line(58, "*:LOOT 4L:FC 5L:SCAN");
+    draw_vfo_layout(false);
 }
 
 static char *put_step(char *p, uint32_t step)
@@ -489,66 +575,59 @@ static char *put_step(char *p, uint32_t step)
 static void draw_scan(void)
 {
     char line[24];
-    char fbuf[12];
+    char lo[12];
+    char hi[12];
     char *p;
+    const char *state = scan_state() == SCAN_HOLD ? "HOLD" : "RUN";
+    uint8_t w;
 
     gfx_clear();
+    draw_status_bar();
 
+    /* Состояние — на месте бейджа VFO, RX — когда скан удержал сигнал. */
+    gfx_text_small_inv(1u, VFO_BLOCK1_Y, state);
+    if (scan_state() == SCAN_HOLD) {
+        gfx_text_small((uint8_t)(gfx_text_small_width(state) + 3u),
+                       VFO_BLOCK1_Y, "RX");
+    }
+
+    p = put_step(line, scan_step());
+    *p = 0;
+    gfx_text_small(0, (uint8_t)(VFO_BLOCK1_Y + VFO_STEP_DY), line);
+    draw_freq(VFO_BLOCK1_Y, scan_freq(), scan_step(), true);
+
+    /* Границы по краям, скорость — по центру. */
+    fmt_mhz(scan_range_start(), scan_step(), lo);
+    fmt_mhz(scan_range_end(), scan_step(), hi);
+    gfx_text_small(0, 28u, lo);
+    gfx_text_small_right(127u, 28u, hi);
     p = line;
-    p = put_str(p, scan_state() == SCAN_HOLD ? "SCAN HOLD " : "SCAN RUN  ");
-    p = put_step(p, scan_step());
-    *p++ = ' ';
     p = put_u32(p, scan_cps(), 1u);
     p = put_str(p, "/s");
     *p = 0;
-    draw_status_line(0, line);
+    w = gfx_text_small_width(line);
+    gfx_text_small((uint8_t)(64u - w / 2u), 28u, line);
 
-    fmt_mhz(scan_freq(), fbuf);
-    gfx_text2_right(127, 10, fbuf);
-
-    char lo[12];
-    char hi[12];
-    fmt_mhz(scan_range_start(), lo);
-    fmt_mhz(scan_range_end(), hi);
+    uint16_t us = scan_delay_us();
     p = line;
-    p = put_str(p, lo);
-    *p++ = '-';
-    p = put_str(p, hi);
+    p = put_u32(p, us / 1000u, 1u);
+    if (us % 1000u) {
+        *p++ = '.';
+        *p++ = (char)('0' + (us % 1000u) / 100u);
+    }
+    p = put_str(p, "ms");
     *p = 0;
-    draw_status_line(26, line);
+    gfx_text_small(0, 35u, line);
 
     p = line;
     p = put_str(p, "HIT ");
     p = put_u32(p, loot_count(), 2u);
-    p = put_str(p, " R");
-    p = put_signed(p, radio_rssi_dbm(), 1u);
-    p = put_str(p, " P");
-    p = put_signed(p, scan_peak_dbm(), 1u);
     *p = 0;
-    draw_status_line(34, line);
-
-    p = line;
-    p = put_str(p, "F");
-    p = put_signed(p, scan_floor_dbm(), 1u);
-    p = put_str(p, " T");
-    p = put_signed(p, scan_thr_dbm(), 1u);
-    p = put_str(p, " DL");
-    p = put_u32(p, scan_delay_us(), 1u);
-    *p = 0;
-    draw_status_line(42, line);
+    gfx_text_small_right(127u, 35u, line);
 
     if (s_msg[0] && (int32_t)(s_msg_until - millis()) > 0) {
-        draw_status_line(50, s_msg);
-    } else {
-        draw_status_line(50, "S1:BLK S2:WHT *:LOOT");
+        gfx_text_small(0, 42u, s_msg);
     }
-    p = line;
-    p = put_str(p, "ANT:");
-    p = put_str(p, radio_conn_name());
-    *p++ = '/';
-    p = put_str(p, radio_ant_name());
-    *p = 0;
-    draw_status_line(58, line);
 }
 
 static uint8_t band_scale_x(uint32_t f, uint32_t start, uint32_t end)
@@ -565,10 +644,10 @@ static uint8_t band_scale_x(uint32_t f, uint32_t start, uint32_t end)
 static void draw_band(void)
 {
     char line[24];
-    char fbuf[12];
     char *p;
 
     gfx_clear();
+    draw_status_bar();
 
     p = line;
     p = put_str(p, "BAND ");
@@ -581,10 +660,9 @@ static void draw_band(void)
         p = put_u32(p, bandapp_found(), 2u);
     }
     *p = 0;
-    draw_status_line(0, line);
+    gfx_text_small(0, 8u, line);
 
-    fmt_mhz(bandapp_freq(), fbuf);
-    gfx_text2_right(127, 10, fbuf);
+    draw_freq(13u, bandapp_freq(), vfos[active_vfo].step, true);
 
     p = line;
     if (bandapp_scanning()) {
@@ -600,18 +678,18 @@ static void draw_band(void)
         p = put_u32(p, bandapp_rssi(), 3u);
     }
     *p = 0;
-    draw_status_line(26, line);
+    gfx_text_small(0, 28u, line);
 
     char lo[12];
     char hi[12];
-    fmt_mhz(bandapp_start_f(), lo);
-    fmt_mhz(bandapp_end_f(), hi);
+    fmt_mhz(bandapp_start_f(), vfos[active_vfo].step, lo);
+    fmt_mhz(bandapp_end_f(), vfos[active_vfo].step, hi);
     p = line;
     p = put_str(p, lo);
     *p++ = '-';
     p = put_str(p, hi);
     *p = 0;
-    draw_status_line(34, line);
+    gfx_text_small(0, 34u, line);
 
     /* Шкала: засечки найденных станций по высоте SNR и курсор частоты. */
     gfx_hline(0, 49u, GFX_WIDTH, 1u);
@@ -626,48 +704,38 @@ static void draw_band(void)
     uint8_t cx = band_scale_x(bandapp_freq(), bandapp_start_f(),
                               bandapp_end_f());
     gfx_invert_rect(cx, 42u, 1u, 8u);
-
-    draw_status_line(50, "1L:SCAN SIDE:BAND");
-    draw_status_line(58, "*:LOOT MENU:VFO");
 }
 
 static void draw_fc(void)
 {
     char line[24];
-    char fbuf[12];
     char *p;
     uint32_t f = fc_freq();
 
     gfx_clear();
+    draw_status_bar();
+
     p = line;
     p = put_str(p, "FC ");
     p = put_str(p, fc_band_name());
     p = put_str(p, fc_state() == FC_HOLD ? " HOLD" : " SCAN");
     *p = 0;
-    draw_status_line(0, line);
+    gfx_text_small(0, 8u, line);
 
     if (f) {
-        fmt_mhz(f, fbuf);
+        draw_freq(13u, f, vfos[active_vfo].step, true);
     } else {
-        fbuf[0] = '-';
-        fbuf[1] = '-';
-        fbuf[2] = '-';
-        fbuf[3] = 0;
+        gfx_text2_right(VFO_FREQ_RIGHT, 13u, "---");
     }
-    gfx_text2_right(127, 10, fbuf);
 
     p = line;
     p = put_str(p, "RSSI ");
     p = put_u32(p, fc_rssi(), 3u);
     *p = 0;
-    draw_status_line(26, line);
+    gfx_text_small(0, 28u, line);
 
     gfx_fill_rect(0, 34, 128u, 8u, 0u);
     gfx_bar(0, 35, 127u, 6u, fc_rssi(), 255u);
-
-    draw_status_line(42, "ALM:BAND  PTT:VFO");
-    draw_status_line(50, "HASH:EXIT");
-    draw_status_line(58, "MENU-LONG:LOOT");
 }
 
 static void draw_loot(void)
@@ -678,16 +746,17 @@ static void draw_loot(void)
     uint8_t count = loot_count();
 
     gfx_clear();
+    draw_status_bar();
+
     p = line;
     p = put_str(p, "LOOT ");
     p = put_u32(p, count, 2u);
-    p = put_str(p, "/32  MENU:TUNE");
+    p = put_str(p, "/32");
     *p = 0;
-    draw_status_line(0, line);
+    gfx_text_small(0, 8u, line);
 
     if (!count) {
-        draw_status_line(26, "LIST IS EMPTY");
-        draw_status_line(50, "ALM/HASH:EXIT");
+        gfx_text_small(0, 28u, "LIST IS EMPTY");
         return;
     }
 
@@ -695,8 +764,7 @@ static void draw_loot(void)
         s_loot_sel = (uint8_t)(count - 1u);
     }
     const LootEntry *e = loot_at(s_loot_sel);
-    fmt_mhz(e->f10, fbuf);
-    gfx_text2_right(127, 10, fbuf);
+    draw_freq(13u, e->f10, band_at(e->band)->step, true);
 
     p = line;
     p = put_str(p, band_at(e->band)->name);
@@ -704,9 +772,8 @@ static void draw_loot(void)
     p = put_str(p, mod_name(e->mod));
     p = put_str(p, " R");
     p = put_u32(p, e->rssi, 2u);
-    p = put_str(p, " ALM:EXIT");
     *p = 0;
-    draw_status_line(26, line);
+    gfx_text_small(0, 28u, line);
 
     gfx_fill_rect(0, 34, 128u, 8u, 0u);
     gfx_bar(0, 35, 127u, 6u, e->rssi, 100u);
@@ -726,7 +793,7 @@ static void draw_loot(void)
             break;
         }
         const LootEntry *it = loot_at(idx);
-        fmt_mhz(it->f10, fbuf);
+        fmt_mhz(it->f10, band_at(it->band)->step, fbuf);
         p = line;
         p = put_str(p, idx == s_loot_sel ? ">" : " ");
         uint8_t fl = loot_flags(idx);
@@ -1211,10 +1278,12 @@ int main(void)
     board_pins();
     hal_init();
     lcd_init();
+    gfx_invalidate();
     keys_init();
     uart_init(UART_BAUD_DEFAULT);
     uart_puts("RT860 ALPHA\n");
     w25q_init();
+    battery_init();
 
     gfx_clear();
     gfx_text(0, 4, "RT-860 ALPHA");
@@ -1246,6 +1315,7 @@ int main(void)
 
     uint32_t last_update = millis();
     uint32_t last_draw = 0u;
+    uint32_t last_battery = millis();
 
     for (;;) {
         KeyEvent ev = keys_poll();
@@ -1271,6 +1341,13 @@ int main(void)
         }
 
         uint32_t now = millis();
+
+        if ((uint32_t)(now - last_battery) >= 2000u) {
+            last_battery = now;
+            if (battery_update()) {
+                last_draw = 0u;
+            }
+        }
 
         if (bandapp_active()) {
             bandapp_update();

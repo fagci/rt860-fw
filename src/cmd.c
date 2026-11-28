@@ -1,5 +1,6 @@
 #include "cmd.h"
 
+#include "battery.h"
 #include "hal.h"
 #include "keys.h"
 #include "memdump.h"
@@ -122,9 +123,29 @@ static void cmd_uart(void)
     uart_puts("\n");
 }
 
+static void cmd_batt(void)
+{
+    (void)battery_update();
+    uart_puts("RTBATT A0=");
+    uart_dec(keys_adc_read_avg(0u));
+    uart_puts(" A7=");
+    uart_dec(keys_adc_read_avg(7u));
+    uart_puts(" V=");
+    uart_dec(battery_voltage_01v() / 10u);
+    uart_putc('.');
+    uart_putc((char)('0' + battery_voltage_01v() % 10u));
+    uart_puts("V L=");
+    uart_dec(battery_level());
+    uart_puts(" CAL=");
+    for (uint8_t i = 0u; i < 15u; i++) {
+        uart_hex8(battery_calibration(i));
+    }
+    uart_puts(battery_valid() ? " OK\n" : " BAD\n");
+}
+
 static void cmd_help(void)
 {
-    uart_puts("RTPING RTHELP RTID RTTEST RTPTT RTUART RTDUMP RTBOOT RTRESET\n");
+    uart_puts("RTPING RTHELP RTID RTTEST RTPTT RTBATT RTUART RTDUMP RTBOOT RTRESET\n");
 }
 
 static void cmd_boot(void)
@@ -177,6 +198,8 @@ static bool execute(void)
         cmd_test();
     } else if (line_is("RTPTT")) {
         cmd_ptt();
+    } else if (line_is("RTBATT")) {
+        cmd_batt();
     } else if (line_is("RTUART")) {
         cmd_uart();
     } else if (line_is("RTPING")) {

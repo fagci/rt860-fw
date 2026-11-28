@@ -55,7 +55,7 @@ static uint16_t adc_read(uint8_t channel)
     return value;
 }
 
-static uint16_t adc_read_avg(uint8_t channel)
+uint16_t keys_adc_read_avg(uint8_t channel)
 {
     uint32_t sum = 0;
     for (uint8_t i = 0; i < 8; i++) {
@@ -219,7 +219,7 @@ KeyEvent keys_poll(void)
        помех в приём. SIDE/ALARM и так обрабатываются с антидребезгом. */
     if (++s_adc_div >= 4u) {
         s_adc_div = 0u;
-        uint16_t a0 = adc_read_avg(0);
+        uint16_t a0 = keys_adc_read_avg(0);
         s_adc_stable = adc_key(a0, s_adc_stable);
     }
 
