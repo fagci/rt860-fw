@@ -1,6 +1,5 @@
 #include "gfx.h"
-#include "font_dig14.h"
-#include "font_tomthumb.h"
+#include "font_sans_big.h"
 #include "lcd.h"
 
 #include <string.h>
@@ -154,47 +153,49 @@ static void draw_char(uint8_t x, uint8_t y, char c, uint8_t scale,
     }
 }
 
-static const Dig14Glyph *glyph_big_of(char c)
+static const SansBigGlyph *glyph_big_of(char c)
 {
-    if (c < (char)DIG14_FIRST || c > (char)DIG14_LAST) {
+    if (c < (char)SANS_BIG_FIRST || c > (char)SANS_BIG_LAST) {
         return 0;
     }
-    return &DIG14_GLYPHS[(uint8_t)c - DIG14_FIRST];
+    return &SANS_BIG_GLYPHS[(uint8_t)c - SANS_BIG_FIRST];
 }
 
 static uint8_t big_advance(char c)
 {
-    const Dig14Glyph *g = glyph_big_of(c);
+    const SansBigGlyph *g = glyph_big_of(c);
     if (g) {
         return g->x_advance;
     }
-    if (c == '-' || c == '_') {
-        return 11u;
-    }
-    return 12u;
+    return c == '_' ? 10u : 12u;
 }
 
-/* Крупный символ: dig_14 как в k1-fw. y — верхняя строка цифр,
- * базовая линия на 13 строк ниже (yOffset цифр = -13). */
+/* Крупный символ: Terminus Bold 24x12, цифры 16 px ink. */
 static void draw_big_char(uint8_t x, uint8_t y, char c)
 {
-    const Dig14Glyph *g = glyph_big_of(c);
+    const SansBigGlyph *g = glyph_big_of(c);
 
-    if (!g) {
+    if (c == '.') {
+        gfx_fill_rect((uint8_t)(x + 4u), (uint8_t)(y + 13u), 3u, 3u, 1u);
+        return;
+    }
+    if (c == '-') {
+        gfx_fill_rect(x, (uint8_t)(y + 7u), 10u, 2u, 1u);
+        return;
+    }
+
+    if (!g || !g->width) {
         if (c == '_') {
-            gfx_fill_rect(x, (uint8_t)(y + 12u), 10u, 2u, 1u);
-        } else if (c == '-') {
-            gfx_fill_rect(x, (uint8_t)(y + 6u), 10u, 2u, 1u);
+            gfx_fill_rect(x, (uint8_t)(y + 14u), 11u, 2u, 1u);
         } else {
             draw_char(x, y, c, 2u, 1u);
         }
         return;
     }
 
-    const uint8_t *b = &DIG14_BITMAP[g->bitmap_offset];
+    const uint8_t *b = &SANS_BIG_BITMAP[g->bitmap_offset];
     uint8_t bits = 0u;
     uint8_t bit = 0u;
-    int16_t base = (int16_t)y + 13;
     for (uint8_t yy = 0; yy < g->height; yy++) {
         for (uint8_t xx = 0; xx < g->width; xx++, bits <<= 1) {
             if (!(bit++ & 7u)) {
@@ -202,7 +203,7 @@ static void draw_big_char(uint8_t x, uint8_t y, char c)
             }
             if (bits & 0x80u) {
                 gfx_pixel((uint8_t)(x + g->x_offset + xx),
-                          (uint8_t)(base + g->y_offset + yy), 1u);
+                          (uint8_t)(y + g->y_offset + yy), 1u);
             }
         }
     }
@@ -253,68 +254,31 @@ void gfx_text2_right(uint8_t x_right, uint8_t y, const char *text)
     gfx_text2((uint8_t)(x_right - w), y, text);
 }
 
-static const TomThumbGlyph *glyph3_of(char c)
-{
-    if (c < (char)TOMTHUMB_FIRST || c > (char)TOMTHUMB_LAST) {
-        c = ' ';
-    }
-    return &TOMTHUMB_GLYPHS[(uint8_t)c - TOMTHUMB_FIRST];
-}
-
-static uint8_t text3_width(const char *text)
-{
-    uint16_t w = 0u;
-    while (*text) {
-        w += glyph3_of(*text++)->x_advance;
-    }
-    return (uint8_t)w;
-}
-
-static void draw_small(uint8_t x, uint8_t y, const char *text, uint8_t color)
-{
-    uint8_t base = (uint8_t)(y + 4u);
-    while (*text) {
-        const TomThumbGlyph *g = glyph3_of(*text++);
-        const uint8_t *b = &TOMTHUMB_BITMAP[g->bitmap_offset];
-        uint8_t bits = 0u;
-        uint8_t bit = 0u;
-        for (uint8_t yy = 0; yy < g->height; yy++) {
-            for (uint8_t xx = 0; xx < g->width; xx++, bits <<= 1) {
-                if (!(bit++ & 7u)) {
-                    bits = *b++;
-                }
-                if (bits & 0x80u) {
-                    gfx_pixel((uint8_t)(x + g->x_offset + xx),
-                              (uint8_t)(base + g->y_offset + yy), color);
-                }
-            }
-        }
-        x = (uint8_t)(x + g->x_advance);
-    }
-}
-
+/* Мелкий текст — исходный 5x7 (LSB=top), как в legacy/display. */
 void gfx_text_small(uint8_t x, uint8_t y, const char *text)
 {
-    draw_small(x, y, text, 1u);
+    gfx_text(x, y, text);
 }
 
 void gfx_text_small_inv(uint8_t x, uint8_t y, const char *text)
 {
-    uint8_t w = text3_width(text);
+    uint8_t w = text_width(text, 1u);
     gfx_fill_rect((uint8_t)(x - 1u), (uint8_t)(y - 1u),
-                  (uint8_t)(w + 2u), 7u, 1u);
-    draw_small(x, y, text, 0u);
+                  (uint8_t)(w + 2u), 9u, 1u);
+    while (*text) {
+        draw_char(x, y, *text++, 1u, 0u);
+        x = (uint8_t)(x + 6u);
+    }
 }
 
 void gfx_text_small_right(uint8_t x_right, uint8_t y, const char *text)
 {
-    uint8_t w = text3_width(text);
-    gfx_text_small((uint8_t)(x_right - w), y, text);
+    gfx_text_right(x_right, y, text);
 }
 
 uint8_t gfx_text_small_width(const char *text)
 {
-    return text3_width(text);
+    return text_width(text, 1u);
 }
 
 void gfx_text_inv(uint8_t x, uint8_t y, const char *text)

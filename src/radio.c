@@ -394,14 +394,14 @@ bool radio_manual_receiver(void)
 const char *radio_ant_name(void)
 {
     switch (s_ant_mode) {
-    case 1: return "VH";
-    case 2: return "UH";
+    case 1: return "VHF";
+    case 2: return "UHF";
     case 3: return "HF";
     default:
         switch (auto_filter(vfos[active_vfo].f10)) {
         case BK_FILTER_HF: return "HF";
-        case BK_FILTER_VHF: return "VH";
-        default: return "UH";
+        case BK_FILTER_VHF: return "VHF";
+        default: return "UHF";
         }
     }
 }

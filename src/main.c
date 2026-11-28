@@ -22,10 +22,10 @@
 
 /* Сетка VFO: модуляция/ RX по верхнему краю крупных цифр, шаг и десятки
  * герц — по их базовой линии. */
-#define VFO_BLOCK1_Y  8u
-#define VFO_BLOCK2_Y  33u
+#define VFO_BLOCK1_Y  10u
+#define VFO_BLOCK2_Y  29u
 #define VFO_STEP_DY   9u
-#define VFO_FREQ_RIGHT 112u
+#define VFO_FREQ_RIGHT 109u
 
 static uint8_t s_screen;
 static uint8_t s_loot_sel;
@@ -418,7 +418,7 @@ static void draw_scan_edit(void)
     p = line;
     p = put_str(p, s_edit_target == EDIT_SCAN_START ? "SCAN LO" : "SCAN HI");
     *p = 0;
-    gfx_text_small(0, 8u, line);
+    gfx_text_small(0, 10u, line);
 
     p = buf;
     if (s_len) {
@@ -426,7 +426,7 @@ static void draw_scan_edit(void)
     }
     *p++ = '_';
     *p = 0;
-    gfx_text2_right(VFO_FREQ_RIGHT, 13, buf);
+    gfx_text2_right(VFO_FREQ_RIGHT, 18, buf);
 
     fmt_mhz(scan_range_start(), scan_step(), lo);
     fmt_mhz(scan_range_end(), scan_step(), hi);
@@ -435,7 +435,7 @@ static void draw_scan_edit(void)
     *p++ = '-';
     p = put_str(p, hi);
     *p = 0;
-    gfx_text_small(0, 50, line);
+    gfx_text_small(0, 37, line);
 }
 
 static void draw_edit(void)
@@ -469,15 +469,15 @@ static void draw_battery_small(uint8_t y)
     gfx_text_small(tx, y, buf);
 
     gfx_fill_rect(bx, y, 9u, 1u, 1u);
-    gfx_fill_rect(bx, (uint8_t)(y + 4u), 9u, 1u, 1u);
-    gfx_fill_rect(bx, y, 1u, 5u, 1u);
-    gfx_fill_rect((uint8_t)(bx + 8u), y, 1u, 5u, 1u);
-    gfx_fill_rect((uint8_t)(bx + 9u), (uint8_t)(y + 1u), 1u, 3u, 1u);
-    gfx_fill_rect((uint8_t)(bx + 1u), (uint8_t)(y + 1u), 7u, 3u, 0u);
+    gfx_fill_rect(bx, (uint8_t)(y + 6u), 9u, 1u, 1u);
+    gfx_fill_rect(bx, y, 1u, 7u, 1u);
+    gfx_fill_rect((uint8_t)(bx + 8u), y, 1u, 7u, 1u);
+    gfx_fill_rect((uint8_t)(bx + 9u), (uint8_t)(y + 2u), 1u, 3u, 1u);
+    gfx_fill_rect((uint8_t)(bx + 1u), (uint8_t)(y + 1u), 7u, 5u, 0u);
     if (battery_valid()) {
         uint8_t w = (uint8_t)((battery_level() * 7u) / 15u);
         if (w) {
-            gfx_fill_rect((uint8_t)(bx + 1u), (uint8_t)(y + 1u), w, 3u, 1u);
+            gfx_fill_rect((uint8_t)(bx + 1u), (uint8_t)(y + 1u), w, 5u, 1u);
         }
     }
 }
@@ -498,7 +498,7 @@ static void draw_status_bar(void)
     *p = 0;
     gfx_text_small(0, 0, line);
     draw_battery_small(0u);
-    gfx_hline(0, 6u, GFX_WIDTH, 1u);
+    gfx_hline(0, 8u, GFX_WIDTH, 1u);
 }
 
 static void draw_vfo_block(uint8_t y, Vfo *v, bool active, bool editing,
@@ -516,7 +516,7 @@ static void draw_vfo_block(uint8_t y, Vfo *v, bool active, bool editing,
     }
     /* +2: пустой столбец x=127 и правый просвет шрифта — прижимаем
      * вид модуляции к краю экрана. */
-    gfx_text_small_right(129u, y, mod_name(v->mod));
+    gfx_text_small_right(128u, y, mod_name(v->mod));
 
     p = put_step(line, v->step);
     *p = 0;
@@ -545,10 +545,10 @@ static void draw_vfo_layout(bool editing)
     draw_vfo_block(VFO_BLOCK2_Y, &vfos[1], active_vfo == 1u,
                    editing && active_vfo == 1u, "B");
 
-    draw_smeter(48u);
+    draw_smeter(46u);
 
     if (s_msg[0] && (int32_t)(s_msg_until - millis()) > 0) {
-        gfx_text_small(0, 57u, s_msg);
+        gfx_text_small(0, 55u, s_msg);
     }
 }
 
@@ -601,14 +601,14 @@ static void draw_scan(void)
     /* Границы по краям, скорость — по центру. */
     fmt_mhz(scan_range_start(), scan_step(), lo);
     fmt_mhz(scan_range_end(), scan_step(), hi);
-    gfx_text_small(0, 28u, lo);
-    gfx_text_small_right(127u, 28u, hi);
+    gfx_text_small(0, 29u, lo);
+    gfx_text_small_right(127u, 29u, hi);
     p = line;
     p = put_u32(p, scan_cps(), 1u);
     p = put_str(p, "/s");
     *p = 0;
     w = gfx_text_small_width(line);
-    gfx_text_small((uint8_t)(64u - w / 2u), 28u, line);
+    gfx_text_small((uint8_t)(64u - w / 2u), 29u, line);
 
     uint16_t us = scan_delay_us();
     p = line;
@@ -619,16 +619,16 @@ static void draw_scan(void)
     }
     p = put_str(p, "ms");
     *p = 0;
-    gfx_text_small(0, 35u, line);
+    gfx_text_small(0, 37u, line);
 
     p = line;
     p = put_str(p, "HIT ");
     p = put_u32(p, loot_count(), 2u);
     *p = 0;
-    gfx_text_small_right(127u, 35u, line);
+    gfx_text_small_right(127u, 37u, line);
 
     if (s_msg[0] && (int32_t)(s_msg_until - millis()) > 0) {
-        gfx_text_small(0, 42u, s_msg);
+        gfx_text_small(0, 45u, s_msg);
     }
 }
 
@@ -670,10 +670,10 @@ static void draw_band(void)
     /* Границы полосы по краям, имя полосы — по центру. */
     fmt_mhz(bandapp_start_f(), vfos[active_vfo].step, lo);
     fmt_mhz(bandapp_end_f(), vfos[active_vfo].step, hi);
-    gfx_text_small(0, 28u, lo);
-    gfx_text_small_right(127u, 28u, hi);
+    gfx_text_small(0, 29u, lo);
+    gfx_text_small_right(127u, 29u, hi);
     w = gfx_text_small_width(bandapp_name());
-    gfx_text_small((uint8_t)(64u - w / 2u), 28u, bandapp_name());
+    gfx_text_small((uint8_t)(64u - w / 2u), 29u, bandapp_name());
 
     /* Слева — прогресс скана (в HOLD — SNR), справа — число находок. */
     p = line;
@@ -686,24 +686,24 @@ static void draw_band(void)
         p = put_u32(p, bandapp_snr(), 2u);
     }
     *p = 0;
-    gfx_text_small(0, 35u, line);
+    gfx_text_small(0, 37u, line);
 
     p = line;
     p = put_str(p, "HIT ");
     p = put_u32(p, bandapp_found(), 2u);
     *p = 0;
-    gfx_text_small_right(127u, 35u, line);
+    gfx_text_small_right(127u, 37u, line);
 
     /* Шкала: засечки станций по высоте SNR и стрелка текущей частоты
      * под шкалой остриём вверх (как указатель в rt880-fw). */
-    gfx_hline(0, 49u, GFX_WIDTH, 1u);
+    gfx_hline(0, 52u, GFX_WIDTH, 1u);
     for (uint16_t i = 0; i < bandapp_found(); i++) {
         const BandMark *m = bandapp_at(i);
         uint8_t x = band_scale_x(m->f10, bandapp_start_f(),
                                  bandapp_end_f());
         uint8_t lvl = m->snr > 30u ? 30u : m->snr;
         uint8_t h = (uint8_t)(2u + (uint16_t)lvl * 5u / 30u);
-        gfx_fill_rect(x, (uint8_t)(49u - h), 1u, h, 1u);
+        gfx_fill_rect(x, (uint8_t)(52u - h), 1u, h, 1u);
     }
     uint8_t cx = band_scale_x(bandapp_freq(), bandapp_start_f(),
                               bandapp_end_f());
@@ -717,7 +717,7 @@ static void draw_band(void)
             x1 = (int16_t)GFX_WIDTH - 1;
         }
         if (x1 >= x0) {
-            gfx_fill_rect((uint8_t)x0, (uint8_t)(51u + k),
+            gfx_fill_rect((uint8_t)x0, (uint8_t)(54u + k),
                           (uint8_t)(x1 - x0 + 1), 1u, 1u);
         }
     }
@@ -756,13 +756,13 @@ static void draw_fc(void)
     p = put_str(p, "RSSI ");
     p = put_u32(p, fc_rssi(), 3u);
     *p = 0;
-    gfx_text_small(0, 28u, line);
+    gfx_text_small(0, 29u, line);
 
     w = gfx_text_small_width(fc_band_name());
-    gfx_text_small((uint8_t)(64u - w / 2u), 28u, fc_band_name());
+    gfx_text_small((uint8_t)(64u - w / 2u), 29u, fc_band_name());
 
-    gfx_fill_rect(0, 34, 128u, 8u, 0u);
-    gfx_bar(0, 35, 127u, 6u, fc_rssi(), 255u);
+    gfx_fill_rect(0, 37, 128u, 8u, 0u);
+    gfx_bar(0, 38, 127u, 6u, fc_rssi(), 255u);
 }
 
 static void draw_loot(void)
@@ -780,10 +780,10 @@ static void draw_loot(void)
     p = put_u32(p, count, 2u);
     p = put_str(p, "/32");
     *p = 0;
-    gfx_text_small(0, 8u, line);
+    gfx_text_small(0, 10u, line);
 
     if (!count) {
-        gfx_text_small(0, 28u, "LIST IS EMPTY");
+        gfx_text_small(0, 18u, "LIST IS EMPTY");
         return;
     }
 
@@ -791,19 +791,7 @@ static void draw_loot(void)
         s_loot_sel = (uint8_t)(count - 1u);
     }
     const LootEntry *e = loot_at(s_loot_sel);
-    draw_freq(13u, e->f10, band_at(e->band)->step, true);
-
-    p = line;
-    p = put_str(p, band_at(e->band)->name);
-    *p++ = ' ';
-    p = put_str(p, mod_name(e->mod));
-    p = put_str(p, " R");
-    p = put_u32(p, e->rssi, 2u);
-    *p = 0;
-    gfx_text_small(0, 28u, line);
-
-    gfx_fill_rect(0, 34, 128u, 8u, 0u);
-    gfx_bar(0, 35, 127u, 6u, e->rssi, 100u);
+    draw_freq(18u, e->f10, band_at(e->band)->step, true);
 
     if (s_loot_sel < s_loot_top) {
         s_loot_top = s_loot_sel;
@@ -831,7 +819,7 @@ static void draw_loot(void)
         *p++ = ' ';
         p = put_str(p, band_at(it->band)->name);
         *p = 0;
-        draw_status_line((uint8_t)(42u + row * 8u), line);
+        draw_status_line((uint8_t)(37u + row * 8u), line);
     }
 }
 
