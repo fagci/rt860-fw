@@ -52,12 +52,13 @@ make clean
 (120 КиБ с нулевым хвостом), `alpha.map`.
 
 GitHub Actions (`.github/workflows/build.yml`) собирает прошивку и все демо на
-каждый push/PR, а по тегу `v*` публикует GitHub Release с `alpha.bin`,
-`alpha.hex`, `alpha.flash.bin`, `alpha.map` и `SHA256SUMS`:
+каждый push/PR. На каждый push в `main` публикуется новый GitHub Release с
+тегом `vYYYY.MM.DD-r<run>` и датированным образом
+`rt860-fagci-YYYY-MM-DD-HHMM.bin`; push тега `v*` публикует релиз с этим
+тегом:
 
 ```
-git tag v1.0.0 && git push origin v1.0.0
-python3 tools/flash.py --port /dev/ttyUSB0 alpha.bin
+python3 tools/flash.py --port /dev/ttyUSB0 <скачанный-образ>.bin
 ```
 
 ## Раскладка flash

@@ -214,6 +214,11 @@ cd src && make           # alpha.bin / alpha.flash.bin
 python3 tools/flash.py --port /dev/ttyUSB0 src/alpha.bin
 ```
 
+GitHub Actions: `.github/workflows/build.yml` собирает alpha и демо на
+каждый push/PR. На каждый push в `main` создаёт новый релиз с тегом
+`vYYYY.MM.DD-r<run>` и датированным `rt860-fagci-...bin`; push тега `v*`
+публикует релиз с этим тегом.
+
 Перед прошивкой проверить: кабель программатора потом вынуть, радио в
 bootloader (PTT при включении). Печатать только `tail -5`, не весь прогресс.
 После `flash.py` END по умолчанию не шлётся — выключить/включить радио без
