@@ -35,7 +35,7 @@ HSI до 24 МГц. Подтверждено маркировкой и дата�
 | 2 | PC13 | 3-wire clock bit-bang | вероятно BK4819 SCK |
 | 3 | PC14 | 3-wire CS bit-bang | вероятно BK4819 SCN (CS) |
 | 4 | PC15 | 3-wire data bit-bang | вероятно BK4819 SDATA |
-| 6 | PF1 | GPIO out | аудио/PA/управление (?) |
+| 6 | PF1 | GPIO out, 0→1 перед FM | **SI4732 RST/enable (active high, проверено)** |
 | 47 | PF5 | GPIO out | управление/скан (?) |
 | 21 | PA5 | GPIO out / PWM, active high | **подсветка LCD (проверено)** |
 | 22 | PA6 | GPIO out, начально 0 | front-end/PA (?) |
@@ -53,8 +53,8 @@ HSI до 24 МГц. Подтверждено маркировкой и дата�
 | 55 | PB3 | SPI1_SCK, AF0 | W25Q CLK |
 | 56 | PB4 | SPI1_MISO, AF0 | W25Q DO |
 | 57 | PB5 | SPI1_MOSI, AF0 | W25Q DI |
-| 61 | PB8 | I2C1_SCL, AF1, open-drain | BK1080 SCLK |
-| 62 | PB9 | I2C1_SDA, AF1, open-drain | BK1080 SDIO |
+| 61 | PB8 | I2C1_SCL, AF1, open-drain | SI4732 SCL |
+| 62 | PB9 | I2C1_SDA, AF1, open-drain | SI4732 SDA |
 | 17 | PA3 | USART2_RX, AF1 | GPS TX → MCU |
 
 ADC/клавиши (tentative): `PA0` (14), `PA1` (15), `PA2` (16), `PA7` (23) —
@@ -102,14 +102,20 @@ LSB=top). Проверено на живом RT-860 2026-11-27.
 `0x7B` и т.п. похожи на регистровый интерфейс RF-чипа. Точную привязку
 подтвердить прозвонкой/даташитом.
 
-## BK1080 — AM/FM-приёмник (I2C)
+## SI4732 — AM/FM/SSB-приёмник (I2C, проверено)
 
-Аппаратный I2C1, 7-битный адрес **0x12** (таблицы команд `0x0801CF60+`).
+Не BK1080: в стоке аппаратный I2C1 и адрес **0x22** (7-bit `0x11`, функция
+`0x08015b64`). Перед инициализацией `PF1` поднимается (0→1), при уходе с FM
+снова 0 (`0x0800beec`) — это reset/enable чипа.
 
 | MCU pin | MCU | Сигнал |
 |---:|---|---|
 | 61 | PB8 | SCL |
 | 62 | PB9 | SDA |
+| 6 | PF1 | RST/enable (active high) |
+
+Демо: `firmware/si4732/` — probe `0x11`, POWER_UP FM, GET_REV, скан
+87.5–108 МГц, звук на PA6. Проверено на живом RT-860 2026-11-28.
 
 ## W25Qxx — SPI NOR flash
 
@@ -167,7 +173,7 @@ USART2_TX (PA2) не сконфигурирован — PA2 аналоговый
 
 1. Выключить радио, снять питание.
 2. Прозвонить MCU-pin → вывод чипа (continuity) по таблицам выше.
-3. Проверить маркировку: BK4819 (QFN32), BK1080 (QFN24/SOP16),
+3. Проверить маркировку: BK4819 (QFN32), SI4732 (SSOP-24),
    W25Qxx (SOIC-8), контроллер LCD на шлейфе.
 4. Для LCD: `PB11..PB15` + `PA5`, контраст `0x14` (см. `firmware/display/`).
 5. Если нужен дамп загрузчика: SWD на `PA13/PA14` может быть занят GPIO/LED;

@@ -20,10 +20,11 @@ SHA-256 EXE: `ed0f8f98b4d6f3f5854889f109d150086f0982ab2a40e63a398c1f27d29f1446`.
 | `firmware/disasm.txt` | эвристический дизасм по границам функций (данные/literal pools могут попадать в код) |
 | `firmware/minimal/` | минимальная прошивка-blinker: исходники, Makefile, `blink.*` |
 | `firmware/display/` | демо LCD: инициализация, очистка, текст «RT-860» |
+| `firmware/si4732/` | демо SI4732: probe I2C, POWER_UP, GET_REV, FM-скан и звук |
 | `updater_src/` | декомпилированный C#-исходник прошивальщика (ILSpy) |
 | `flash.py` | кроссплатформенный прошивальщик по стоковому протоколу |
 | `tools/extract_firmware.py` | повторное извлечение HEX/BIN из EXE без внешних зависимостей |
-| `PINOUT.md` | пины MCU и чипов (LQFP64, BK4819, BK1080, W25Q, LCD, GPS) |
+| `PINOUT.md` | пины MCU и чипов (LQFP64, BK4819, SI4732, W25Q, LCD, GPS) |
 | `pins.csv` | те же связи машинно-читаемо |
 
 SHA-256 прошивки:
@@ -75,8 +76,8 @@ HSI до 24 МГц. Подтверждено маркировкой и дата�
 ## Пины
 
 Подробные таблицы — в `PINOUT.md`. Кратко: SPI-flash W25Q на PB3/PB4/PB5 +
-PA15, LCD на PB11..PB15 (reset/CS/CLK/RS/DATA) + подсветка PA5, BK1080 (I2C)
-на PB8/PB9, GPS RX на PA3, CPS/update UART на PA9/PA10. 3-wire на
+PA15, LCD на PB11..PB15 (reset/CS/CLK/RS/DATA) + подсветка PA5, SI4732 (I2C)
+на PB8/PB9 (+RST/enable PF1), GPS RX на PA3, CPS/update UART на PA9/PA10. 3-wire на
 PC13/PC14/PC15 — вероятно BK4819 RF, а не LCD.
 
 ## Ключевые адреса
@@ -273,6 +274,23 @@ python3 ../../flash.py --port /dev/ttyUSB0 display.bin
 
 Проверено на живом RT-860 2026-11-27: «RT-860» читается, подсветка на PA5,
 контраст 0x14.
+
+## SI4732 (AM/FM/SSB-приёмник)
+
+Это не BK1080: сток работает с SI4732 по I2C1 (`PB8` SCL / `PB9` SDA), 7-bit
+адрес `0x11` (8-bit `0x22`), а `PF1` — reset/enable (держится 0, перед
+инициализацией поднимается в 1). Демо `firmware/si4732/`:
+
+```
+cd firmware/si4732
+make
+python3 ../../flash.py --port /dev/ttyUSB0 si4732.bin
+```
+
+Выключить/включить радио (не PTT). Экран: `ACK 0X11`, `POWER UP OK`,
+`PN=0X0D FW=x.x`, скан 87.5–108 МГц, `BEST <freq>`, затем RSSI/SNR и звук
+(PA6). Если `NO SI AT 0X11` — демо печатает адреса, ответившие на шине.
+Проверено на живом RT-860 2026-11-28 (приём FM работает).
 
 ## Ограничения
 

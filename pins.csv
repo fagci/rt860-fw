@@ -12,8 +12,9 @@ LCD_BL,21,PA5,GPIO/PWM active-high backlight,LCD module,BL,high
 RF_SCK,2,PC13,GPIO bit-bang clock,BK4819?,SCK,medium
 RF_CS,3,PC14,GPIO CS,BK4819?,SCN,medium
 RF_DATA,4,PC15,GPIO data,BK4819?,SDATA,medium
-BK1080_SCL,61,PB8,I2C1_SCL AF1 open-drain,BK1080,9 / 7,high
-BK1080_SDA,62,PB9,I2C1_SDA AF1 open-drain,BK1080,10 / 8,high
+SI4732_SCL,61,PB8,I2C1_SCL AF1 open-drain,SI4732,?,high
+SI4732_SDA,62,PB9,I2C1_SDA AF1 open-drain,SI4732,?,high
+SI4732_RST,6,PF1,GPIO out active-high reset/enable,SI4732,?,high
 GPS_RX,17,PA3,USART2_RX AF1,GPS module,TX,high
 UART1_TX,42,PA9,USART1_TX AF1,CPS/update,TX,high
 UART1_RX,43,PA10,USART1_RX AF1,CPS/update,RX,high
