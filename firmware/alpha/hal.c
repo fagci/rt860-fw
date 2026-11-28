@@ -28,7 +28,8 @@ void delay_cycles(uint32_t cycles)
 
 void delay_us(uint32_t us)
 {
-    delay_cycles(us * 24u);
+    /* delay_cycles итерация ~5 тактов при 24 МГц: 5 итераций ≈ 1 мкс. */
+    delay_cycles(us * 5u);
 }
 
 void delay_ms(uint32_t ms)

@@ -6,13 +6,32 @@
 typedef enum {
     SCAN_OFF = 0,
     SCAN_RUN,
+    SCAN_CONFIRM,
     SCAN_HOLD,
 } ScanState;
 
-void scan_start(void);
+bool scan_start(void);
 void scan_stop(void);
+void scan_capture(void);
 void scan_update(void);
 bool scan_active(void);
 ScanState scan_state(void);
 uint32_t scan_freq(void);
-void scan_capture(void);
+
+void scan_begin_edit(void);
+void scan_edit_set_start(uint32_t f10);
+void scan_edit_set_end(uint32_t f10);
+void scan_edit_cancel(void);
+
+void scan_step_adjust(int dir);
+void scan_delay_adjust(int dir);
+void scan_skip_current(uint8_t flags);
+
+uint32_t scan_range_start(void);
+uint32_t scan_range_end(void);
+uint32_t scan_step(void);
+uint16_t scan_delay_us(void);
+uint16_t scan_cps(void);
+int16_t scan_floor_dbm(void);
+int16_t scan_thr_dbm(void);
+int16_t scan_peak_dbm(void);

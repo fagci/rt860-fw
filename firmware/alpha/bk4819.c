@@ -16,17 +16,24 @@
 #define REG_67 0x67u
 
 #define REG30_RX 0xBFF1u
-#define REG30_CAL 0x0200u
+#define REG30_CAL 0x0200u /* промежуточное состояние для импульса, как в s0v4 */
 
 #define AF_FM 1u
 #define AF_AM 7u
 
 static uint16_t s_filter = BK_RX_ENABLE;
 static uint16_t s_conn;
+static uint16_t s_rf_written = 0xFFFFu;
+static uint16_t s_reg30 = REG30_RX;
 
-static void bk_delay(void)
+static void bk_delay_write(void)
 {
-    delay_cycles(20u);
+    delay_cycles(4u); /* ~0.8 мкс: SCK до 8 МГц по даташиту */
+}
+
+static void bk_delay_read(void)
+{
+    delay_cycles(20u); /* SDA на этой плате поднимается медленно */
 }
 
 static void bk_write_byte(uint8_t value)
@@ -37,11 +44,11 @@ static void bk_write_byte(uint8_t value)
         } else {
             gpio_clr(GPIOC, 15);
         }
-        bk_delay();
+        bk_delay_write();
         gpio_clr(GPIOC, 13);
-        bk_delay();
+        bk_delay_write();
         gpio_set(GPIOC, 13);
-        bk_delay();
+        bk_delay_write();
         value <<= 1;
     }
 }
@@ -56,6 +63,9 @@ static void bk_write_reg(uint8_t reg, uint16_t value)
     gpio_set(GPIOC, 14);
     gpio_set(GPIOC, 13);
     gpio_set(GPIOC, 15);
+    if (reg == REG_30) {
+        s_reg30 = value;
+    }
 }
 
 static uint16_t bk_read_reg(uint8_t reg)
@@ -65,21 +75,21 @@ static uint16_t bk_read_reg(uint8_t reg)
     gpio_clr(GPIOC, 14);
     gpio_clr(GPIOC, 13);
     bk_write_byte((uint8_t)(0x80u | reg));
-    bk_delay();
+    bk_delay_read();
 
     gpio_mode(GPIOC, 15, PIN_MODE_INPUT);
     gpio_pull(GPIOC, 15, PIN_PULL_UP);
 
     for (uint8_t bit = 0; bit < 16; bit++) {
         gpio_clr(GPIOC, 13);
-        bk_delay();
+        bk_delay_read();
         value <<= 1;
         if (gpio_get(GPIOC, 15)) {
             value |= 1u;
         }
-        bk_delay();
+        bk_delay_read();
         gpio_set(GPIOC, 13);
-        bk_delay();
+        bk_delay_read();
     }
 
     gpio_mode(GPIOC, 15, PIN_MODE_OUTPUT);
@@ -180,9 +190,9 @@ void bk_rx_on(void)
     bk_write_reg(0x36, 0x0000u);
     bk_write_reg(0x37, 0x1F0Fu);
     bk_write_reg(REG_30, REG30_CAL);
-    delay_us(1200);
+    delay_us(1500);
     bk_write_reg(REG_30, REG30_RX);
-    delay_us(1200);
+    delay_us(1500);
 }
 
 bool bk_tune(uint32_t f10)
@@ -196,9 +206,26 @@ bool bk_tune(uint32_t f10)
     bk_write_reg(0x36, 0x0000u);
     bk_write_reg(0x37, 0x1F0Fu);
     bk_write_reg(REG_30, REG30_CAL);
-    delay_us(1200);
+    delay_us(1500);
     bk_write_reg(REG_30, REG30_RX);
-    delay_us(1200);
+    delay_us(1500);
+    return true;
+}
+
+/* Импульсная перестройка для сканера: PLL перестраивается без выключения
+ * приёма (как BK4819_TuneTo(f,false) в rt880-fw). */
+bool bk_tune_fast(uint32_t f10)
+{
+    if (f10 < BK_MIN || f10 > BK_MAX) {
+        return false;
+    }
+    bk_set_freq(f10);
+    /* Импульс как BK4819_TuneTo(f, true) в s0v4. ВАЖНО: восстановить именно
+     * прежнее значение — bk_write_reg обновляет кэш, и повторная запись
+     * s_reg30 после 0x0200 оставляла тракт выключенным (RSSI = 0 / -160). */
+    uint16_t restore = s_reg30;
+    bk_write_reg(REG_30, REG30_CAL);
+    bk_write_reg(REG_30, restore);
     return true;
 }
 
@@ -235,13 +262,23 @@ uint16_t bk_rssi(void)
     return bk_read_reg(REG_67) & 0x1FFu;
 }
 
+uint8_t bk_snr(void)
+{
+    return (uint8_t)(bk_read_reg(0x61u) & 0xFFu);
+}
+
 static void bk_write_rf(void)
 {
     const uint16_t f_all = BK_FILTER_HF | BK_FILTER_VHF | BK_FILTER_UHF |
                            BK_FILTER_800;
     const uint16_t c_all = BK_CONN_A | BK_CONN_B;
-    bk_write_reg(REG_33, (uint16_t)(BK_RX_ENABLE |
-                                    (s_filter & f_all) | (s_conn & c_all)));
+    uint16_t bits = (uint16_t)(BK_RX_ENABLE | (s_filter & f_all) |
+                               (s_conn & c_all));
+    if (bits == s_rf_written) {
+        return; /* в скане фильтр/разъём не меняются — не шлём REG33 зря */
+    }
+    s_rf_written = bits;
+    bk_write_reg(REG_33, bits);
 }
 
 void bk_select_filter(uint16_t bits)

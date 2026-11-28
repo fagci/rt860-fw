@@ -10,6 +10,7 @@ void gfx_clear(void);
 void gfx_flush(void);
 void gfx_pixel(uint8_t x, uint8_t y, uint8_t color);
 void gfx_fill_rect(uint8_t x, uint8_t y, uint8_t w, uint8_t h, uint8_t color);
+void gfx_invert_rect(uint8_t x, uint8_t y, uint8_t w, uint8_t h);
 void gfx_hline(uint8_t x, uint8_t y, uint8_t w, uint8_t color);
 void gfx_text(uint8_t x, uint8_t y, const char *text);
 void gfx_text_right(uint8_t x_right, uint8_t y, const char *text);

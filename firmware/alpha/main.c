@@ -1,4 +1,5 @@
 #include "bands.h"
+#include "bandapp.h"
 #include "bk4819.h"
 #include "fc.h"
 #include "gfx.h"
@@ -21,8 +22,10 @@ static uint8_t s_loot_top;
 static char s_msg[18];
 static uint32_t s_msg_until;
 static bool s_msg_shown;
+static uint8_t s_deferred_digit;
 
 static bool s_edit;
+static uint8_t s_edit_target;
 static char s_buf[12];
 static uint8_t s_len;
 static uint8_t s_frac;
@@ -56,21 +59,85 @@ static char *put_u32(char *p, uint32_t value, uint8_t min_digits)
     return p;
 }
 
-/* Все частоты показываем в МГц с 5 знаками — как в rt880-fw. */
-static char *put_rssi(char *p)
+static char *put_signed(char *p, int16_t value, uint8_t min_digits)
 {
-    if (vfos[active_vfo].radio == DEV_SI) {
-        return put_str(p, "--");
-    }
-    int16_t dbm = radio_rssi_dbm();
-    if (dbm < 0) {
+    if (value < 0) {
         *p++ = '-';
-        dbm = (int16_t)-dbm;
+        value = (int16_t)-value;
+    } else {
+        *p++ = '+';
     }
-    p = put_u32(p, (uint32_t)dbm, 1u);
-    return put_str(p, "dBm");
+    return put_u32(p, (uint32_t)value, min_digits);
 }
 
+static int32_t convert_domain(int32_t v, int32_t a, int32_t b, int32_t c,
+                              int32_t d)
+{
+    if (v <= a) {
+        return c;
+    }
+    if (v >= b) {
+        return d;
+    }
+    return c + ((v - a) * (d - c) + (b - a) / 2) / (b - a);
+}
+
+static const uint8_t SMETER_TICKS[2][12] = {
+    { 121, 115, 109, 103, 97, 91, 85, 79, 73, 63, 53, 43 },  /* VHF, дБм */
+    { 141, 135, 129, 123, 117, 111, 105, 99, 93, 83, 73, 63 }, /* UHF */
+};
+
+/* S-метр как UI_RSSIBar в k1-fw vfo1.c: полоса по dBm, высота по SNR,
+ * насечки и цифра дБм справа. */
+static void draw_smeter(uint8_t y)
+{
+    gfx_fill_rect(0, y, GFX_WIDTH, 8u, 0u);
+
+    if (vfos[active_vfo].radio != DEV_BK || !radio_rssi_valid()) {
+        gfx_text(0, y, "RSSI");
+        gfx_text_right(127u, y, "--");
+        return;
+    }
+
+    const uint8_t *ticks =
+        SMETER_TICKS[vfos[active_vfo].f10 >= 3000000u ? 1u : 0u];
+    int16_t dbm = radio_rssi_dbm();
+    int16_t dmin = (int16_t)-ticks[0];
+    int16_t dmax = (int16_t)-ticks[11];
+
+    uint8_t bar_w = 104u;
+    uint8_t w = (uint8_t)convert_domain(dbm, dmin, dmax, 0, bar_w);
+
+    uint8_t snr = (uint8_t)convert_domain((int32_t)bk_snr(), 24, 170, 0, 30);
+    uint8_t h = (uint8_t)convert_domain(snr, 0, 30, 1, 6);
+
+    char num[8];
+    char *p = num;
+    if (dbm < 0) {
+        *p++ = '-';
+        p = put_u32(p, (uint32_t)(-dbm), 2u);
+    } else {
+        *p++ = '+';
+        p = put_u32(p, (uint32_t)dbm, 2u);
+    }
+    *p = 0;
+    gfx_text_right(127u, y, num);
+
+    uint8_t base = (uint8_t)(y + 7u);
+    if (w) {
+        gfx_fill_rect(0, (uint8_t)(base - h), w, h, 1u);
+    }
+    gfx_hline(0, base, bar_w, 1u);
+
+    for (uint8_t i = 1u; i <= 12u; i++) {
+        int16_t tx = (int16_t)-ticks[i - 1u];
+        uint8_t x = (uint8_t)convert_domain(tx, dmin, dmax, 0, bar_w);
+        uint8_t th = (i == 9u) ? 4u : 2u;
+        gfx_invert_rect(x, (uint8_t)(base - th), 1u, th);
+    }
+}
+
+/* Все частоты показываем в МГц с 5 знаками — как в rt880-fw. */
 static void fmt_mhz(uint32_t f10, char *out)
 {
     char *p = out;
@@ -92,6 +159,9 @@ static void set_msg(const char *text)
 
 static void stop_modes(void)
 {
+    if (bandapp_active()) {
+        bandapp_stop(false);
+    }
     if (scan_active()) {
         scan_stop();
     }
@@ -100,18 +170,38 @@ static void stop_modes(void)
     }
 }
 
+static void open_loot(void)
+{
+    stop_modes();
+    s_screen = SCREEN_LOOT;
+    s_loot_sel = 0u;
+    s_loot_top = 0u;
+}
+
 /* ─── Ввод частоты (стиль NumVal из rt880-fw) ────────────────────── */
 
-static void edit_start(void)
+#define EDIT_VFO 0u
+#define EDIT_SCAN_START 1u
+#define EDIT_SCAN_END 2u
+
+static void edit_start(uint8_t target)
 {
-    const Band *b = radio_band();
     s_edit = true;
+    s_edit_target = target;
     s_len = 0u;
     s_frac = 0u;
     s_dot = false;
     s_buf[0] = 0;
-    (void)b;
     s_max_int = 1340u; /* как NumVal в rt880-fw: точка после 1340 МГц */
+}
+
+static void edit_abort(void)
+{
+    s_edit = false;
+    if (s_edit_target != EDIT_VFO) {
+        s_edit_target = EDIT_VFO;
+        scan_edit_cancel();
+    }
 }
 
 static uint32_t edit_int_part(void)
@@ -174,7 +264,7 @@ static void edit_dot(void)
 static void edit_backspace(void)
 {
     if (!s_len) {
-        s_edit = false;
+        edit_abort();
         return;
     }
     s_len--;
@@ -186,7 +276,7 @@ static void edit_backspace(void)
     }
     s_buf[s_len] = 0;
     if (!s_len) {
-        s_edit = false;
+        edit_abort();
     }
 }
 
@@ -230,10 +320,27 @@ static void edit_confirm(void)
         set_msg("RANGE");
         return;
     }
-    stop_modes();
-    radio_entry(f);
+
+    if (s_edit_target == EDIT_VFO) {
+        stop_modes();
+        radio_entry(f);
+        s_edit = false;
+        set_msg("TUNED");
+        return;
+    }
+
+    if (s_edit_target == EDIT_SCAN_START) {
+        scan_edit_set_start(f);
+        s_edit = false;
+        edit_start(EDIT_SCAN_END);
+        set_msg("SCAN HI");
+        return;
+    }
+
+    scan_edit_set_end(f);
     s_edit = false;
-    set_msg("TUNED");
+    s_edit_target = EDIT_VFO;
+    set_msg("SCAN SET");
 }
 
 /* ─── Отрисовка ─────────────────────────────────────────────────── */
@@ -251,8 +358,14 @@ static void draw_edit(void)
 
     gfx_clear();
     p = line;
-    p = put_str(p, "ENTRY MHz  ");
-    p = put_str(p, band_at(vfos[active_vfo].band)->name);
+    if (s_edit_target == EDIT_SCAN_START) {
+        p = put_str(p, "SCAN LO MHz");
+    } else if (s_edit_target == EDIT_SCAN_END) {
+        p = put_str(p, "SCAN HI MHz");
+    } else {
+        p = put_str(p, "ENTRY MHz  ");
+        p = put_str(p, band_at(vfos[active_vfo].band)->name);
+    }
     *p = 0;
     draw_status_line(0, line);
 
@@ -273,11 +386,16 @@ static void draw_edit(void)
     draw_status_line(42, "* LONG : CANCEL");
 
     char lim[24];
-    const Band *b = band_at(vfos[active_vfo].band);
     char lo[12];
     char hi[12];
-    fmt_mhz(b->start, lo);
-    fmt_mhz(b->end, hi);
+    if (s_edit_target == EDIT_VFO) {
+        const Band *b = band_at(vfos[active_vfo].band);
+        fmt_mhz(b->start, lo);
+        fmt_mhz(b->end, hi);
+    } else {
+        fmt_mhz(scan_range_start(), lo);
+        fmt_mhz(scan_range_end(), hi);
+    }
     p = lim;
     p = put_str(p, lo);
     *p++ = '-';
@@ -322,14 +440,7 @@ static void draw_vfo(void)
     *p = 0;
     draw_status_line(26, line);
 
-    uint8_t pct = radio_rssi_percent();
-    p = line;
-    p = put_str(p, "RSSI ");
-    p = put_rssi(p);
-    *p = 0;
-    gfx_fill_rect(0, 34, 128u, 8u, 0u);
-    gfx_text(0, 34, line);
-    gfx_bar(56, 34, 71u, 6u, pct, 100u);
+    draw_smeter(34u);
 
     p = line;
     p = put_str(p, "ANT:");
@@ -352,12 +463,28 @@ static void draw_vfo(void)
         draw_status_line(50, line);
     }
 
-    draw_status_line(58, "MENU:SCAN *=VFO #=MOD");
+    draw_status_line(58, "*:LOOT 4L:FC 5L:SCAN");
+}
+
+static char *put_step(char *p, uint32_t step)
+{
+    uint32_t khz = step / 100u;
+    uint32_t frac = step % 100u;
+
+    p = put_u32(p, khz, 1u);
+    if (frac) {
+        *p++ = '.';
+        *p++ = (char)('0' + frac / 10u);
+        if (frac % 10u) {
+            *p++ = (char)('0' + frac % 10u);
+        }
+    }
+    *p++ = 'K';
+    return p;
 }
 
 static void draw_scan(void)
 {
-    Vfo *v = &vfos[active_vfo];
     char line[24];
     char fbuf[12];
     char *p;
@@ -366,28 +493,140 @@ static void draw_scan(void)
 
     p = line;
     p = put_str(p, scan_state() == SCAN_HOLD ? "SCAN HOLD " : "SCAN RUN  ");
-    p = put_str(p, band_at(v->band)->name);
+    p = put_step(p, scan_step());
+    *p++ = ' ';
+    p = put_u32(p, scan_cps(), 1u);
+    p = put_str(p, "/s");
     *p = 0;
     draw_status_line(0, line);
 
-    fmt_mhz(v->f10, fbuf);
+    fmt_mhz(scan_freq(), fbuf);
     gfx_text2_right(127, 10, fbuf);
 
-    uint8_t pct = radio_rssi_percent();
+    char lo[12];
+    char hi[12];
+    fmt_mhz(scan_range_start(), lo);
+    fmt_mhz(scan_range_end(), hi);
     p = line;
-    p = put_str(p, "HIT ");
-    p = put_u32(p, loot_count(), 2u);
-    p = put_str(p, "  RSSI ");
-    p = put_rssi(p);
+    p = put_str(p, lo);
+    *p++ = '-';
+    p = put_str(p, hi);
     *p = 0;
     draw_status_line(26, line);
 
-    gfx_fill_rect(0, 34, 128u, 8u, 0u);
-    gfx_bar(0, 35, 127u, 6u, pct, 100u);
+    p = line;
+    p = put_str(p, "HIT ");
+    p = put_u32(p, loot_count(), 2u);
+    p = put_str(p, " R");
+    (void)radio_rssi_raw();
+    p = put_signed(p, radio_rssi_dbm(), 1u);
+    p = put_str(p, " P");
+    p = put_signed(p, scan_peak_dbm(), 1u);
+    *p = 0;
+    draw_status_line(34, line);
 
-    draw_status_line(42, "MENU:STOP  PTT:VFO");
-    draw_status_line(50, "*LONG:FC  #LONG:RX");
-    draw_status_line(58, "SIDE1/2:BAND");
+    p = line;
+    p = put_str(p, "F");
+    p = put_signed(p, scan_floor_dbm(), 1u);
+    p = put_str(p, " T");
+    p = put_signed(p, scan_thr_dbm(), 1u);
+    p = put_str(p, " DL");
+    p = put_u32(p, scan_delay_us(), 1u);
+    *p = 0;
+    draw_status_line(42, line);
+
+    if (s_msg[0] && (int32_t)(s_msg_until - millis()) > 0) {
+        draw_status_line(50, s_msg);
+    } else {
+        draw_status_line(50, "S1:BLK S2:WHT *:LOOT");
+    }
+    p = line;
+    p = put_str(p, "ANT:");
+    p = put_str(p, radio_conn_name());
+    *p++ = '/';
+    p = put_str(p, radio_ant_name());
+    *p = 0;
+    draw_status_line(58, line);
+}
+
+static uint8_t band_scale_x(uint32_t f, uint32_t start, uint32_t end)
+{
+    if (f <= start) {
+        return 0u;
+    }
+    if (f >= end) {
+        return 127u;
+    }
+    return (uint8_t)(((uint32_t)(f - start) * 127u) / (end - start));
+}
+
+static void draw_band(void)
+{
+    char line[24];
+    char fbuf[12];
+    char *p;
+
+    gfx_clear();
+
+    p = line;
+    p = put_str(p, "BAND ");
+    p = put_str(p, bandapp_name());
+    *p++ = ' ';
+    if (bandapp_scanning()) {
+        p = put_str(p, "SCAN");
+    } else {
+        p = put_str(p, "HIT ");
+        p = put_u32(p, bandapp_found(), 2u);
+    }
+    *p = 0;
+    draw_status_line(0, line);
+
+    fmt_mhz(bandapp_freq(), fbuf);
+    gfx_text2_right(127, 10, fbuf);
+
+    p = line;
+    if (bandapp_scanning()) {
+        p = put_str(p, "SCAN ");
+        p = put_u32(p, bandapp_scan_percent(), 1u);
+        *p++ = '%';
+        p = put_str(p, "  HIT ");
+        p = put_u32(p, bandapp_found(), 2u);
+    } else {
+        p = put_str(p, "SNR ");
+        p = put_u32(p, bandapp_snr(), 2u);
+        p = put_str(p, "  RSSI ");
+        p = put_u32(p, bandapp_rssi(), 3u);
+    }
+    *p = 0;
+    draw_status_line(26, line);
+
+    char lo[12];
+    char hi[12];
+    fmt_mhz(bandapp_start_f(), lo);
+    fmt_mhz(bandapp_end_f(), hi);
+    p = line;
+    p = put_str(p, lo);
+    *p++ = '-';
+    p = put_str(p, hi);
+    *p = 0;
+    draw_status_line(34, line);
+
+    /* Шкала: засечки найденных станций по высоте SNR и курсор частоты. */
+    gfx_hline(0, 49u, GFX_WIDTH, 1u);
+    for (uint16_t i = 0; i < bandapp_found(); i++) {
+        const BandMark *m = bandapp_at(i);
+        uint8_t x = band_scale_x(m->f10, bandapp_start_f(),
+                                 bandapp_end_f());
+        uint8_t lvl = m->snr > 30u ? 30u : m->snr;
+        uint8_t h = (uint8_t)(2u + (uint16_t)lvl * 5u / 30u);
+        gfx_fill_rect(x, (uint8_t)(49u - h), 1u, h, 1u);
+    }
+    uint8_t cx = band_scale_x(bandapp_freq(), bandapp_start_f(),
+                              bandapp_end_f());
+    gfx_invert_rect(cx, 42u, 1u, 8u);
+
+    draw_status_line(50, "1L:SCAN SIDE:BAND");
+    draw_status_line(58, "*:LOOT MENU:VFO");
 }
 
 static void draw_fc(void)
@@ -488,6 +727,8 @@ static void draw_loot(void)
         fmt_mhz(it->f10, fbuf);
         p = line;
         p = put_str(p, idx == s_loot_sel ? ">" : " ");
+        uint8_t fl = loot_flags(idx);
+        *p++ = fl == LOOT_BLACK ? '-' : (fl == LOOT_WHITE ? '+' : ' ');
         p = put_u32(p, (uint32_t)idx + 1u, 2u);
         *p++ = ' ';
         p = put_str(p, fbuf);
@@ -504,6 +745,8 @@ static void draw_ui(void)
         draw_edit();
     } else if (s_screen == SCREEN_LOOT) {
         draw_loot();
+    } else if (bandapp_active()) {
+        draw_band();
     } else if (fc_active()) {
         draw_fc();
     } else if (scan_active()) {
@@ -519,6 +762,7 @@ static void draw_ui(void)
 static void handle_edit_key(const KeyEvent *ev)
 {
     uint8_t k = ev->pressed;
+    s_deferred_digit = 0u;
     if (k <= 9u) {
         edit_add(k);
         return;
@@ -542,7 +786,7 @@ static void handle_edit_key(const KeyEvent *ev)
     }
 
     if (ev->held == 14u) { /* STAR long — cancel */
-        s_edit = false;
+        edit_abort();
         return;
     }
 
@@ -554,7 +798,7 @@ static void handle_edit_key(const KeyEvent *ev)
     case 14u: edit_dot(); break;      /* STAR */
     case 15u: edit_backspace(); break; /* HASH */
     case 12u: edit_confirm(); break;   /* MENU */
-    case 16u: s_edit = false; break;   /* ALARM */
+    case 16u: edit_abort(); break;     /* ALARM */
     default: break;
     }
 }
@@ -575,6 +819,16 @@ static void handle_loot_key(const KeyEvent *ev)
     }
 
     switch (ev->released) {
+    case 17u: /* SIDE1 — чёрный список */
+        if (count) {
+            loot_toggle_flag(s_loot_sel, LOOT_BLACK);
+        }
+        break;
+    case 10u: /* SIDE2 — белый список */
+        if (count) {
+            loot_toggle_flag(s_loot_sel, LOOT_WHITE);
+        }
+        break;
     case 12u: /* MENU */
     case KEY_PTT:
         if (count) {
@@ -599,6 +853,149 @@ static void handle_loot_key(const KeyEvent *ev)
     }
 }
 
+static void handle_scan_key(const KeyEvent *ev)
+{
+    if (ev->held == 0u) { /* длинное 0 — BAND */
+        stop_modes();
+        if (!bandapp_start()) {
+            set_msg("SI NOT FOUND");
+        }
+        return;
+    }
+    if (ev->held == 4u) { /* длинное 4 — FC */
+        stop_modes();
+        fc_start();
+        return;
+    }
+
+    if (!ev->released || ev->was_long) {
+        return;
+    }
+
+    switch (ev->released) {
+    case 5u: /* границы: сначала начало, затем конец */
+        scan_begin_edit();
+        edit_start(EDIT_SCAN_START);
+        break;
+    case 1u: /* выдержка + */
+        scan_delay_adjust(+1);
+        break;
+    case 7u: /* выдержка − */
+        scan_delay_adjust(-1);
+        break;
+    case 3u: /* шаг + */
+        scan_step_adjust(+1);
+        break;
+    case 9u: /* шаг − */
+        scan_step_adjust(-1);
+        break;
+    case 17u: /* SIDE1 — в чёрный список и дальше */
+        if (scan_state() == SCAN_HOLD) {
+            scan_skip_current(LOOT_BLACK);
+        }
+        break;
+    case 10u: /* SIDE2 — в белый список и дальше */
+        if (scan_state() == SCAN_HOLD) {
+            scan_skip_current(LOOT_WHITE);
+        }
+        break;
+    case 14u: /* STAR — loot */
+        open_loot();
+        break;
+    case 12u: /* MENU — частоту в VFO и выход */
+    case KEY_PTT:
+        scan_capture();
+        break;
+    case 15u: /* HASH — выход */
+    case 16u: /* ALARM — выход */
+        scan_stop();
+        break;
+    default:
+        break;
+    }
+}
+
+static void handle_band_key(const KeyEvent *ev)
+{
+    uint8_t k = ev->pressed;
+
+    if (ev->repeat == 11u) {
+        if (bandapp_found()) {
+            bandapp_station_step(+1);
+        } else {
+            bandapp_freq_step(+1);
+        }
+        return;
+    }
+    if (ev->repeat == 13u) {
+        if (bandapp_found()) {
+            bandapp_station_step(-1);
+        } else {
+            bandapp_freq_step(-1);
+        }
+        return;
+    }
+    if (k == 11u) {
+        if (bandapp_found()) {
+            bandapp_station_step(+1);
+        } else {
+            bandapp_freq_step(+1);
+        }
+        return;
+    }
+    if (k == 13u) {
+        if (bandapp_found()) {
+            bandapp_station_step(-1);
+        } else {
+            bandapp_freq_step(-1);
+        }
+        return;
+    }
+
+    if (ev->held == 1u) { /* длинное 1 — повторный скан полосы */
+        bandapp_rescan();
+        return;
+    }
+    if (ev->held == 4u) { /* длинное 4 — FC */
+        stop_modes();
+        fc_start();
+        return;
+    }
+    if (ev->held == 5u) { /* длинное 5 — сканер BK */
+        stop_modes();
+        if (!scan_start()) {
+            set_msg("BK ONLY");
+        }
+        return;
+    }
+
+    if (!ev->released || ev->was_long) {
+        return;
+    }
+
+    switch (ev->released) {
+    case 17u: /* SIDE1 — следующая полоса */
+        bandapp_band_step(+1);
+        break;
+    case 10u: /* SIDE2 — предыдущая полоса */
+        bandapp_band_step(-1);
+        break;
+    case 14u: /* STAR — loot */
+        open_loot();
+        break;
+    case 12u: /* MENU — частоту в VFO и выход */
+    case KEY_PTT:
+        bandapp_stop(true);
+        break;
+    case 15u: /* HASH — выход */
+    case 16u: /* ALARM — выход */
+        bandapp_stop(false);
+        break;
+    default:
+        break;
+    }
+}
+
 static void handle_vfo_key(const KeyEvent *ev)
 {
     uint8_t k = ev->pressed;
@@ -610,10 +1007,15 @@ static void handle_vfo_key(const KeyEvent *ev)
     }
 
     if (k <= 9u) {
-        stop_modes();
-        if (!s_edit) {
-            edit_start();
+        /* 0/4/5 с удержанием запускают приложения: короткое нажатие
+         * вводит цифру только после отпускания. */
+        if (k == 0u || k == 4u || k == 5u) {
+            s_deferred_digit = k;
+            return;
         }
+        s_deferred_digit = 0u;
+        stop_modes();
+        edit_start(EDIT_VFO);
         edit_add(k);
         return;
     }
@@ -635,12 +1037,38 @@ static void handle_vfo_key(const KeyEvent *ev)
         return;
     }
 
-    if (ev->held == 14u) { /* STAR long: FC */
+    if (ev->held == 0u) { /* длинное 0: BAND */
+        s_deferred_digit = 0u;
+        stop_modes();
+        if (!bandapp_start()) {
+            set_msg("SI NOT FOUND");
+        }
+        return;
+    }
+
+    if (ev->held == 4u) { /* длинное 4: FC */
+        s_deferred_digit = 0u;
         if (fc_active()) {
             fc_stop(false);
         } else {
-            if (scan_active()) scan_stop();
+            stop_modes();
             fc_start();
+        }
+        return;
+    }
+
+    if (ev->held == 5u) { /* длинное 5: сканер BK */
+        s_deferred_digit = 0u;
+        stop_modes();
+        if (!scan_start()) {
+            set_msg("BK ONLY");
+        }
+        return;
+    }
+
+    if (ev->held == 14u) { /* STAR long: следующий VFO */
+        if (!fc_active()) {
+            radio_select_vfo((uint8_t)(1u - active_vfo));
         }
         return;
     }
@@ -659,6 +1087,9 @@ static void handle_vfo_key(const KeyEvent *ev)
         return;
     }
     if (ev->held == 17u || ev->held == 10u) { /* SIDE long: тип */
+        if (fc_active()) {
+            return;
+        }
         stop_modes();
         radio_cycle_type(ev->held == 10u ? +1 : -1);
         return;
@@ -680,10 +1111,18 @@ static void handle_vfo_key(const KeyEvent *ev)
         return;
     }
 
-    switch (ev->released) {
-    case 14u: /* STAR: VFO */
+    if (s_deferred_digit && ev->released == s_deferred_digit) {
+        uint8_t d = s_deferred_digit;
+        s_deferred_digit = 0u;
         stop_modes();
-        radio_select_vfo((uint8_t)(1u - active_vfo));
+        edit_start(EDIT_VFO);
+        edit_add(d);
+        return;
+    }
+
+    switch (ev->released) {
+    case 14u: /* STAR: loot */
+        open_loot();
         break;
     case 15u: /* HASH: мод или выход из авторежимов */
         if (fc_active()) {
@@ -696,23 +1135,28 @@ static void handle_vfo_key(const KeyEvent *ev)
             radio_apply();
         }
         break;
-    case 12u: /* MENU: сканер */
+    case 12u: /* MENU: остановить авторежим */
         if (fc_active()) {
             fc_stop(false);
         } else if (scan_active()) {
             scan_stop();
-        } else {
-            scan_start();
         }
         break;
-    case 17u: /* SIDE1 — вверх по диапазонам */
-        if (!s_edit) {
+    case 17u: /* SIDE1 — выше диапазон; на BK: шумодав */
+        if (fc_active()) {
+            fc_band_step(+1);
+        } else if (vfos[active_vfo].radio != DEV_SI) {
+            radio_squelch_toggle();
+            set_msg(radio_squelch_forced() ? "SQ OPEN" : "SQ AUTO");
+        } else if (!s_edit) {
             stop_modes();
             radio_next_band(+1);
         }
         break;
-    case 10u: /* SIDE2 — вниз по диапазонам */
-        if (!s_edit) {
+    case 10u: /* SIDE2 — ниже диапазон */
+        if (fc_active()) {
+            fc_band_step(-1);
+        } else if (!s_edit) {
             stop_modes();
             radio_next_band(-1);
         }
@@ -805,6 +1249,10 @@ int main(void)
                 handle_edit_key(&ev);
             } else if (s_screen == SCREEN_LOOT) {
                 handle_loot_key(&ev);
+            } else if (bandapp_active()) {
+                handle_band_key(&ev);
+            } else if (scan_active()) {
+                handle_scan_key(&ev);
             } else {
                 handle_vfo_key(&ev);
             }
@@ -813,7 +1261,9 @@ int main(void)
 
         uint32_t now = millis();
 
-        if (scan_active()) {
+        if (bandapp_active()) {
+            bandapp_update();
+        } else if (scan_active()) {
             scan_update();
         } else if (fc_active()) {
             fc_update();
@@ -828,7 +1278,7 @@ int main(void)
             /* На SI в режиме VFO без сообщения экран не меняется сам:
                не гоняем полную отрисовку каждые 150 мс. */
             bool si_idle = !s_edit && s_screen == SCREEN_VFO &&
-                           !scan_active() && !fc_active() &&
+                           !scan_active() && !bandapp_active() && !fc_active() &&
                            vfos[active_vfo].radio == DEV_SI;
             bool redraw = last_draw == 0u || !si_idle || msg_active ||
                           s_msg_shown;

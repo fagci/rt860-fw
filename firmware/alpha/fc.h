@@ -18,3 +18,4 @@ uint32_t fc_freq(void);
 uint8_t fc_rssi(void);
 const char *fc_band_name(void);
 void fc_next_band(void);
+void fc_band_step(int dir);

@@ -109,6 +109,25 @@ void gfx_fill_rect(uint8_t x, uint8_t y, uint8_t w, uint8_t h, uint8_t color)
     }
 }
 
+void gfx_invert_rect(uint8_t x, uint8_t y, uint8_t w, uint8_t h)
+{
+    for (uint8_t yy = 0; yy < h; yy++) {
+        uint8_t py = (uint8_t)(y + yy);
+        if (py >= GFX_HEIGHT) {
+            break;
+        }
+        uint8_t page = (uint8_t)(py >> 3);
+        uint8_t mask = (uint8_t)(1u << (py & 7u));
+        for (uint8_t xx = 0; xx < w; xx++) {
+            uint8_t px = (uint8_t)(x + xx);
+            if (px < GFX_WIDTH) {
+                s_fb[page][px] ^= mask;
+            }
+        }
+        s_dirty |= (uint8_t)(1u << page);
+    }
+}
+
 void gfx_hline(uint8_t x, uint8_t y, uint8_t w, uint8_t color)
 {
     gfx_fill_rect(x, y, w, 1u, color);

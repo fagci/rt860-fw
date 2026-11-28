@@ -681,24 +681,43 @@ void si_tune(uint32_t f10, SiMode mode)
 
 uint8_t si_rssi(SiMode mode)
 {
+    uint8_t rssi = 0u;
+    uint8_t snr = 0u;
+    si_rssi_snr(mode, &rssi, &snr);
+    return rssi;
+}
+
+void si_rssi_snr(SiMode mode, uint8_t *rssi, uint8_t *snr)
+{
     bool fm = (mode == SI_MODE_FM);
     uint8_t cmd[2] = { (uint8_t)(fm ? CMD_FM_RSQ_STATUS : CMD_AM_RSQ_STATUS),
                        0u };
     uint8_t resp[8] = { 0 };
 
+    if (rssi) {
+        *rssi = 0u;
+    }
+    if (snr) {
+        *snr = 0u;
+    }
     if (!si_wait_cts(100u)) {
-        return 0u;
+        return;
     }
     if (!si_write(cmd, 2)) {
-        return 0u;
+        return;
     }
     if (!si_wait_cts(100u)) {
-        return 0u;
+        return;
     }
     if (!si_read(resp, fm ? 8u : 6u)) {
-        return 0u;
+        return;
     }
-    return resp[4];
+    if (rssi) {
+        *rssi = resp[4];
+    }
+    if (snr) {
+        *snr = resp[5];
+    }
 }
 
 void si_set_volume(uint8_t volume)

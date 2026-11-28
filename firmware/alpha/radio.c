@@ -20,6 +20,7 @@ uint8_t active_vfo;
 static uint8_t s_ant_mode; /* 0 auto, 1 VHF, 2 UHF, 3 HF */
 static uint8_t s_conn_mode; /* 0 auto, 1 A(0x20), 2 B(0x04), 3 A|B, 4 none */
 static bool s_audio;
+static bool s_sql_forced;
 static uint8_t s_rssi_pct;
 static int16_t s_rssi_dbm;
 static bool s_rssi_valid;
@@ -207,6 +208,19 @@ void radio_tune(uint32_t f10, bool apply)
     }
 }
 
+/* Быстрая перестройка для сканера: без повторной инициализации тракта и
+ * I2C-обращений к SI на каждом шаге (фильтр/разъём и FM уже выставлены). */
+void radio_scan_tune(uint32_t f10)
+{
+    Vfo *v = &vfos[active_vfo];
+
+    v->radio = DEV_BK;
+    v->manual = 1u;
+    v->f10 = f10;
+    apply_rf(f10);
+    (void)bk_tune_fast(f10);
+}
+
 static void tune_band_index(int index)
 {
     const Band *b = band_at((uint8_t)index);
@@ -286,6 +300,12 @@ bool radio_entry(uint32_t f10)
 
 uint8_t radio_rssi(void)
 {
+    uint16_t raw = radio_rssi_raw();
+    return (uint8_t)(raw > 255u ? 255u : raw);
+}
+
+uint16_t radio_rssi_raw(void)
+{
     Vfo *v = &vfos[active_vfo];
     if (v->radio == DEV_SI) {
         /* RSSI у SI4732 не опрашиваем: лишние I2C-чтения на каждом цикле. */
@@ -301,7 +321,7 @@ uint8_t radio_rssi(void)
     if (pct < 0) pct = 0;
     if (pct > 100) pct = 100;
     s_rssi_pct = (uint8_t)pct;
-    return (uint8_t)(raw > 255u ? 255u : raw);
+    return raw;
 }
 
 int16_t radio_rssi_dbm(void)
@@ -353,7 +373,18 @@ bool radio_squelch_open(void)
     if (vfos[active_vfo].radio == DEV_SI) {
         return true;
     }
-    return s_rssi_pct >= SQL_THRESHOLD;
+    return s_sql_forced || s_rssi_pct >= SQL_THRESHOLD;
+}
+
+void radio_squelch_toggle(void)
+{
+    s_sql_forced = !s_sql_forced;
+    radio_update();
+}
+
+bool radio_squelch_forced(void)
+{
+    return s_sql_forced;
 }
 
 const char *radio_device_name(void)

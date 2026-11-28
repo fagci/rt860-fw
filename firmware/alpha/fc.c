@@ -51,6 +51,15 @@ static bool accepted(uint32_t f)
     return true;
 }
 
+static uint32_t round_to_step(uint32_t f)
+{
+    uint32_t step = vfos[active_vfo].step;
+    if (!step) {
+        return f;
+    }
+    return ((f + step / 2u) / step) * step;
+}
+
 static uint32_t near(uint32_t a, uint32_t b)
 {
     return a > b ? a - b : b - a;
@@ -131,7 +140,7 @@ void fc_start(void)
     vfos[active_vfo].radio = DEV_BK;
     vfos[active_vfo].manual = 1u;
     vfos[active_vfo].mod = MOD_FM;
-    vfos[active_vfo].step = 2500u;
+    vfos[active_vfo].step = 625u; /* округление FC — 6.25 кГц */
     vfos[active_vfo].band = (uint8_t)band_first_of_type(BTYPE_FM) + 1u;
     vfos[active_vfo].f10 = FC_BANDS[0].rep;
     radio_force_audio(false);
@@ -150,9 +159,10 @@ void fc_stop(bool keep_freq)
     s_state = FC_OFF;
 
     if (keep_freq && s_stopped != 0u) {
-        int idx = band_find(s_stopped);
+        uint32_t f = round_to_step(s_stopped);
+        int idx = band_find(f);
         if (idx >= 0) {
-            vfos[active_vfo].f10 = s_stopped;
+            vfos[active_vfo].f10 = f;
             vfos[active_vfo].band = (uint8_t)idx;
             vfos[active_vfo].mod = band_at((uint8_t)idx)->mod;
             vfos[active_vfo].step = band_at((uint8_t)idx)->step;
@@ -180,7 +190,7 @@ FcState fc_state(void)
 
 uint32_t fc_freq(void)
 {
-    return s_state == FC_HOLD ? s_stopped : s_current;
+    return round_to_step(s_state == FC_HOLD ? s_stopped : s_current);
 }
 
 uint8_t fc_rssi(void)
@@ -202,6 +212,22 @@ void fc_next_band(void)
         s_state = FC_SCAN;
     }
     switch_band();
+    resume_scan();
+}
+
+void fc_band_step(int dir)
+{
+    if (s_state == FC_OFF) {
+        return;
+    }
+    if (s_state == FC_HOLD) {
+        s_state = FC_SCAN;
+    }
+    int idx = (int)s_band + (dir >= 0 ? 1 : -1);
+    idx = (idx + (int)FC_BAND_COUNT) % (int)FC_BAND_COUNT;
+    s_band = (uint8_t)idx;
+    s_switch_count = 0u;
+    select_band_filter();
     resume_scan();
 }
 
