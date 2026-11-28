@@ -20,6 +20,7 @@ static uint8_t s_loot_sel;
 static uint8_t s_loot_top;
 static char s_msg[18];
 static uint32_t s_msg_until;
+static bool s_msg_shown;
 
 static bool s_edit;
 static char s_buf[12];
@@ -822,8 +823,21 @@ int main(void)
         }
 
         if (last_draw == 0u || (uint32_t)(now - last_draw) >= 150u) {
+            bool msg_active = s_msg[0] &&
+                              (int32_t)(s_msg_until - now) > 0;
+            /* На SI в режиме VFO без сообщения экран не меняется сам:
+               не гоняем полную отрисовку каждые 150 мс. */
+            bool si_idle = !s_edit && s_screen == SCREEN_VFO &&
+                           !scan_active() && !fc_active() &&
+                           vfos[active_vfo].radio == DEV_SI;
+            bool redraw = last_draw == 0u || !si_idle || msg_active ||
+                          s_msg_shown;
+
             last_draw = now;
-            draw_ui();
+            if (redraw) {
+                draw_ui();
+                s_msg_shown = msg_active;
+            }
         }
 
         delay_ms(5u);

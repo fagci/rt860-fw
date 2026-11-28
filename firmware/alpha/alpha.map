@@ -1,5 +1,7 @@
 Archive member included to satisfy reference by file (symbol)
 
+/usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_sqi.o)
+                              main.o (__gnu_thumb1_case_sqi)
 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_uqi.o)
                               radio.o (__gnu_thumb1_case_uqi)
 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_shi.o)
@@ -90,6 +92,8 @@ Discarded input sections
  .text          0x00000000        0x0 main.o
  .data          0x00000000        0x0 main.o
  .bss           0x00000000        0x0 main.o
+ .data          0x00000000        0x0 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_sqi.o)
+ .bss           0x00000000        0x0 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_sqi.o)
  .data          0x00000000        0x0 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_uqi.o)
  .bss           0x00000000        0x0 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_uqi.o)
  .data          0x00000000        0x0 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_shi.o)
@@ -133,7 +137,7 @@ LOAD /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a
  .isr_vector    0x08002000       0xc0 startup.o
                 0x080020c0                        . = ALIGN (0x4)
 
-.text           0x080020c0     0x6894
+.text           0x080020c0     0x6928
                 0x080020c0                        . = ALIGN (0x4)
  *(.text*)
  .text.Default_Handler
@@ -495,89 +499,91 @@ LOAD /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a
  .text.put_rssi
                 0x080046e0       0x4c main.o
  .text.startup.main
-                0x0800472c      0xba0 main.o
+                0x0800472c      0xc20 main.o
                 0x0800472c                main
- .text          0x080052cc       0x14 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_uqi.o)
-                0x080052cc                __gnu_thumb1_case_uqi
- .text          0x080052e0       0x14 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_shi.o)
-                0x080052e0                __gnu_thumb1_case_shi
- .text          0x080052f4      0x114 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_udivsi3.o)
-                0x080052f4                __udivsi3
-                0x080052f4                __aeabi_uidiv
-                0x08005400                __aeabi_uidivmod
- .text          0x08005408      0x1d4 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_divsi3.o)
-                0x08005408                __aeabi_idiv
-                0x08005408                __divsi3
-                0x080055d4                __aeabi_idivmod
- .text          0x080055dc        0x4 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_dvmd_tls.o)
-                0x080055dc                __aeabi_ldiv0
-                0x080055dc                __aeabi_idiv0
+ .text          0x0800534c       0x14 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_sqi.o)
+                0x0800534c                __gnu_thumb1_case_sqi
+ .text          0x08005360       0x14 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_uqi.o)
+                0x08005360                __gnu_thumb1_case_uqi
+ .text          0x08005374       0x14 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_shi.o)
+                0x08005374                __gnu_thumb1_case_shi
+ .text          0x08005388      0x114 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_udivsi3.o)
+                0x08005388                __udivsi3
+                0x08005388                __aeabi_uidiv
+                0x08005494                __aeabi_uidivmod
+ .text          0x0800549c      0x1d4 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_divsi3.o)
+                0x0800549c                __aeabi_idiv
+                0x0800549c                __divsi3
+                0x08005668                __aeabi_idivmod
+ .text          0x08005670        0x4 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_dvmd_tls.o)
+                0x08005670                __aeabi_ldiv0
+                0x08005670                __aeabi_idiv0
  *(.rodata*)
  .rodata.FONT5X7
-                0x080055e0      0x140 gfx.o
- .rodata.map.0  0x08005720       0x10 keys.o
+                0x08005674      0x140 gfx.o
+ .rodata.map.0  0x080057b4       0x10 keys.o
  .rodata.si_acquire.str1.1
-                0x08005730      0x24d si4732.o
+                0x080057c4      0x24d si4732.o
                                   0x8 (size before relaxing)
  .rodata.am_patch
-                0x0800597d      0x4b0 si4732.o
+                0x08005a11      0x4b0 si4732.o
  .rodata.ssb_patch
-                0x08005e2d     0x27e0 si4732.o
+                0x08005ec1     0x27e0 si4732.o
  .rodata.band_type_name.str1.1
-                0x0800860d        0x2 bands.o
+                0x080086a1        0x2 bands.o
  .rodata.str1.1
-                0x0800860d       0x9b bands.o
- *fill*         0x0800860d        0x3 
+                0x080086a1       0x9b bands.o
+ *fill*         0x080086a1        0x3 
  .rodata.CSWTCH.14
-                0x08008610       0x14 bands.o
+                0x080086a4       0x14 bands.o
  .rodata.CSWTCH.12
-                0x08008624        0xc bands.o
- .rodata.BANDS  0x08008630      0x2bc bands.o
+                0x080086b8        0xc bands.o
+ .rodata.BANDS  0x080086c4      0x2bc bands.o
  .rodata.radio_device_name.str1.1
-                0x080088ec        0x6 radio.o
+                0x08008980        0x6 radio.o
  .rodata.radio_ant_name.str1.1
-                0x080088ec        0xb radio.o
+                0x08008980        0xb radio.o
  .rodata.radio_conn_name.str1.1
-                0x080088ec        0x5 radio.o
+                0x08008980        0x5 radio.o
  .rodata.str1.1
-                0x080088ec        0xb radio.o
+                0x08008980        0xb radio.o
  .rodata.CSWTCH.73
-                0x080088ec       0x10 radio.o
+                0x08008980       0x10 radio.o
  .rodata.CSWTCH.44
-                0x080088fc        0x3 radio.o
+                0x08008990        0x3 radio.o
  .rodata.str1.1
-                0x080088ff        0xc fc.o
- *fill*         0x080088ff        0x1 
+                0x08008993        0xc fc.o
+ *fill*         0x08008993        0x1 
  .rodata.FC_BANDS
-                0x08008900       0x3c fc.o
+                0x08008994       0x3c fc.o
  .rodata.edit_confirm.str1.1
-                0x0800893c        0xc main.o
+                0x080089d0        0xc main.o
  .rodata.put_rssi.str1.1
-                0x0800893c        0x7 main.o
+                0x080089d0        0x7 main.o
  .rodata.main.str1.1
-                0x0800893c      0x1a5 main.o
- .rodata.POW10  0x0800893c       0x18 main.o
-                0x08008ae4                        . = ALIGN (0x4)
+                0x080089d0      0x1a5 main.o
+ .rodata.POW10  0x080089d0       0x18 main.o
+                0x08008b78                        . = ALIGN (0x4)
 
-.glue_7         0x08008954        0x0
- .glue_7        0x08008954        0x0 linker stubs
+.glue_7         0x080089e8        0x0
+ .glue_7        0x080089e8        0x0 linker stubs
 
-.glue_7t        0x08008954        0x0
- .glue_7t       0x08008954        0x0 linker stubs
+.glue_7t        0x080089e8        0x0
+ .glue_7t       0x080089e8        0x0 linker stubs
 
-.vfp11_veneer   0x08008954        0x0
- .vfp11_veneer  0x08008954        0x0 linker stubs
+.vfp11_veneer   0x080089e8        0x0
+ .vfp11_veneer  0x080089e8        0x0 linker stubs
 
-.v4_bx          0x08008954        0x0
- .v4_bx         0x08008954        0x0 linker stubs
+.v4_bx          0x080089e8        0x0
+ .v4_bx         0x080089e8        0x0 linker stubs
 
-.iplt           0x08008954        0x0
- .iplt          0x08008954        0x0 startup.o
+.iplt           0x080089e8        0x0
+ .iplt          0x080089e8        0x0 startup.o
 
-.rel.dyn        0x08008954        0x0
- .rel.iplt      0x08008954        0x0 startup.o
+.rel.dyn        0x080089e8        0x0
+ .rel.iplt      0x080089e8        0x0 startup.o
 
-.data           0x20000000        0x8 load address 0x08008954
+.data           0x20000000        0x8 load address 0x080089e8
                 0x20000000                        . = ALIGN (0x4)
                 0x20000000                        _sdata = .
  *(.data*)
@@ -593,12 +599,12 @@ LOAD /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a
                 0x20000008                        . = ALIGN (0x4)
  *fill*         0x20000006        0x2 
                 0x20000008                        _edata = .
-                0x08008954                        _sidata = LOADADDR (.data)
+                0x080089e8                        _sidata = LOADADDR (.data)
 
-.igot.plt       0x20000008        0x0 load address 0x0800895c
+.igot.plt       0x20000008        0x0 load address 0x080089f0
  .igot.plt      0x20000008        0x0 startup.o
 
-.bss            0x20000008      0x9b8 load address 0x0800895c
+.bss            0x20000008      0x9bc load address 0x080089f0
                 0x20000008                        . = ALIGN (0x4)
                 0x20000008                        _sbss = .
  *(.bss*)
@@ -681,18 +687,21 @@ LOAD /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a
  .bss.s_len     0x20000996        0x1 main.o
  .bss.s_buf     0x20000997        0xc main.o
  .bss.s_edit    0x200009a3        0x1 main.o
+ .bss.s_msg_shown
+                0x200009a4        0x1 main.o
+ *fill*         0x200009a5        0x3 
  .bss.s_msg_until
-                0x200009a4        0x4 main.o
- .bss.s_msg     0x200009a8       0x12 main.o
+                0x200009a8        0x4 main.o
+ .bss.s_msg     0x200009ac       0x12 main.o
  .bss.s_loot_top
-                0x200009ba        0x1 main.o
+                0x200009be        0x1 main.o
  .bss.s_loot_sel
-                0x200009bb        0x1 main.o
- .bss.s_screen  0x200009bc        0x1 main.o
+                0x200009bf        0x1 main.o
+ .bss.s_screen  0x200009c0        0x1 main.o
  *(COMMON)
-                0x200009c0                        . = ALIGN (0x4)
- *fill*         0x200009bd        0x3 
-                0x200009c0                        _ebss = .
+                0x200009c4                        . = ALIGN (0x4)
+ *fill*         0x200009c1        0x3 
+                0x200009c4                        _ebss = .
 
 /DISCARD/
  *(.ARM.exidx*)
@@ -700,7 +709,7 @@ LOAD /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a
 OUTPUT(alpha.elf elf32-littlearm)
 LOAD linker stubs
 
-.debug_info     0x00000000     0x8f41
+.debug_info     0x00000000     0x8fd8
  .debug_info    0x00000000      0x145 startup.o
  .debug_info    0x00000145      0x35d hal.o
  .debug_info    0x000004a2      0x191 libc.o
@@ -714,14 +723,15 @@ LOAD linker stubs
  .debug_info    0x000057d3      0x48d scan.o
  .debug_info    0x00005c60      0x42e loot.o
  .debug_info    0x0000608e      0xa50 fc.o
- .debug_info    0x00006ade     0x2349 main.o
- .debug_info    0x00008e27       0x31 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_uqi.o)
- .debug_info    0x00008e58       0x31 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_shi.o)
- .debug_info    0x00008e89       0x3e /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_udivsi3.o)
- .debug_info    0x00008ec7       0x3e /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_divsi3.o)
- .debug_info    0x00008f05       0x3c /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_dvmd_tls.o)
+ .debug_info    0x00006ade     0x23af main.o
+ .debug_info    0x00008e8d       0x31 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_sqi.o)
+ .debug_info    0x00008ebe       0x31 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_uqi.o)
+ .debug_info    0x00008eef       0x31 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_shi.o)
+ .debug_info    0x00008f20       0x3e /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_udivsi3.o)
+ .debug_info    0x00008f5e       0x3e /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_divsi3.o)
+ .debug_info    0x00008f9c       0x3c /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_dvmd_tls.o)
 
-.debug_abbrev   0x00000000     0x2393
+.debug_abbrev   0x00000000     0x23ba
  .debug_abbrev  0x00000000       0xf6 startup.o
  .debug_abbrev  0x000000f6      0x17d hal.o
  .debug_abbrev  0x00000273       0xcc libc.o
@@ -735,15 +745,16 @@ LOAD linker stubs
  .debug_abbrev  0x0000175f      0x1ee scan.o
  .debug_abbrev  0x0000194d      0x221 loot.o
  .debug_abbrev  0x00001b6e      0x2f9 fc.o
- .debug_abbrev  0x00001e67      0x466 main.o
- .debug_abbrev  0x000022cd       0x28 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_uqi.o)
- .debug_abbrev  0x000022f5       0x28 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_shi.o)
- .debug_abbrev  0x0000231d       0x28 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_udivsi3.o)
- .debug_abbrev  0x00002345       0x28 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_divsi3.o)
- .debug_abbrev  0x0000236d       0x26 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_dvmd_tls.o)
+ .debug_abbrev  0x00001e67      0x465 main.o
+ .debug_abbrev  0x000022cc       0x28 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_sqi.o)
+ .debug_abbrev  0x000022f4       0x28 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_uqi.o)
+ .debug_abbrev  0x0000231c       0x28 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_shi.o)
+ .debug_abbrev  0x00002344       0x28 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_udivsi3.o)
+ .debug_abbrev  0x0000236c       0x28 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_divsi3.o)
+ .debug_abbrev  0x00002394       0x26 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_dvmd_tls.o)
 
 .debug_loclists
-                0x00000000     0x35f4
+                0x00000000     0x3627
  .debug_loclists
                 0x00000000       0x47 startup.o
  .debug_loclists
@@ -771,9 +782,9 @@ LOAD linker stubs
  .debug_loclists
                 0x00002505      0x174 fc.o
  .debug_loclists
-                0x00002679      0xf7b main.o
+                0x00002679      0xfae main.o
 
-.debug_aranges  0x00000000      0x6d0
+.debug_aranges  0x00000000      0x6f0
  .debug_aranges
                 0x00000000       0x28 startup.o
  .debug_aranges
@@ -803,18 +814,20 @@ LOAD linker stubs
  .debug_aranges
                 0x000005c0       0x70 main.o
  .debug_aranges
-                0x00000630       0x20 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_uqi.o)
+                0x00000630       0x20 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_sqi.o)
  .debug_aranges
-                0x00000650       0x20 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_shi.o)
+                0x00000650       0x20 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_uqi.o)
  .debug_aranges
-                0x00000670       0x20 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_udivsi3.o)
+                0x00000670       0x20 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_shi.o)
  .debug_aranges
-                0x00000690       0x20 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_divsi3.o)
+                0x00000690       0x20 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_udivsi3.o)
  .debug_aranges
-                0x000006b0       0x20 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_dvmd_tls.o)
+                0x000006b0       0x20 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_divsi3.o)
+ .debug_aranges
+                0x000006d0       0x20 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_dvmd_tls.o)
 
 .debug_rnglists
-                0x00000000      0x8c0
+                0x00000000      0x8cd
  .debug_rnglists
                 0x00000000       0x19 startup.o
  .debug_rnglists
@@ -842,9 +855,9 @@ LOAD linker stubs
  .debug_rnglists
                 0x00000710       0x8b fc.o
  .debug_rnglists
-                0x0000079b      0x125 main.o
+                0x0000079b      0x132 main.o
 
-.debug_line     0x00000000     0x5003
+.debug_line     0x00000000     0x50d0
  .debug_line    0x00000000       0xde startup.o
  .debug_line    0x000000de      0x249 hal.o
  .debug_line    0x00000327      0x104 libc.o
@@ -858,34 +871,36 @@ LOAD linker stubs
  .debug_line    0x00002fa7      0x2fe scan.o
  .debug_line    0x000032a5      0x348 loot.o
  .debug_line    0x000035ed      0x696 fc.o
- .debug_line    0x00003c83     0x11de main.o
- .debug_line    0x00004e61       0x52 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_uqi.o)
- .debug_line    0x00004eb3       0x53 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_shi.o)
- .debug_line    0x00004f06       0x56 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_udivsi3.o)
- .debug_line    0x00004f5c       0x5d /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_divsi3.o)
- .debug_line    0x00004fb9       0x4a /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_dvmd_tls.o)
+ .debug_line    0x00003c83     0x1259 main.o
+ .debug_line    0x00004edc       0x52 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_sqi.o)
+ .debug_line    0x00004f2e       0x52 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_uqi.o)
+ .debug_line    0x00004f80       0x53 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_shi.o)
+ .debug_line    0x00004fd3       0x56 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_udivsi3.o)
+ .debug_line    0x00005029       0x5d /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_divsi3.o)
+ .debug_line    0x00005086       0x4a /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_dvmd_tls.o)
 
-.debug_str      0x00000000     0x1142
- .debug_str     0x00000000     0x1142 startup.o
+.debug_str      0x00000000     0x117e
+ .debug_str     0x00000000     0x117e startup.o
                                 0x1f3 (size before relaxing)
- .debug_str     0x00001142      0x25c hal.o
- .debug_str     0x00001142      0x172 libc.o
- .debug_str     0x00001142      0x23d lcd.o
- .debug_str     0x00001142      0x2ce gfx.o
- .debug_str     0x00001142      0x349 keys.o
- .debug_str     0x00001142      0x4b0 si4732.o
- .debug_str     0x00001142      0x3cf bk4819.o
- .debug_str     0x00001142      0x291 bands.o
- .debug_str     0x00001142      0x69b radio.o
- .debug_str     0x00001142      0x2ff scan.o
- .debug_str     0x00001142      0x263 loot.o
- .debug_str     0x00001142      0x4f3 fc.o
- .debug_str     0x00001142      0x79f main.o
- .debug_str     0x00001142       0xb9 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_uqi.o)
- .debug_str     0x00001142       0xb9 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_shi.o)
- .debug_str     0x00001142       0xbe /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_udivsi3.o)
- .debug_str     0x00001142       0xbc /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_divsi3.o)
- .debug_str     0x00001142       0xbf /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_dvmd_tls.o)
+ .debug_str     0x0000117e      0x25c hal.o
+ .debug_str     0x0000117e      0x172 libc.o
+ .debug_str     0x0000117e      0x23d lcd.o
+ .debug_str     0x0000117e      0x2ce gfx.o
+ .debug_str     0x0000117e      0x349 keys.o
+ .debug_str     0x0000117e      0x4b0 si4732.o
+ .debug_str     0x0000117e      0x3cf bk4819.o
+ .debug_str     0x0000117e      0x291 bands.o
+ .debug_str     0x0000117e      0x69b radio.o
+ .debug_str     0x0000117e      0x2ff scan.o
+ .debug_str     0x0000117e      0x263 loot.o
+ .debug_str     0x0000117e      0x4f3 fc.o
+ .debug_str     0x0000117e      0x7c5 main.o
+ .debug_str     0x0000117e       0xb9 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_sqi.o)
+ .debug_str     0x0000117e       0xb9 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_uqi.o)
+ .debug_str     0x0000117e       0xb9 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_shi.o)
+ .debug_str     0x0000117e       0xbe /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_udivsi3.o)
+ .debug_str     0x0000117e       0xbc /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_divsi3.o)
+ .debug_str     0x0000117e       0xbf /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_dvmd_tls.o)
 
 .comment        0x00000000       0x26
  .comment       0x00000000       0x26 startup.o
@@ -935,15 +950,17 @@ LOAD linker stubs
  .ARM.attributes
                 0x0000023c       0x2c main.o
  .ARM.attributes
-                0x00000268       0x1e /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_uqi.o)
+                0x00000268       0x1e /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_sqi.o)
  .ARM.attributes
-                0x00000286       0x1e /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_shi.o)
+                0x00000286       0x1e /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_uqi.o)
  .ARM.attributes
-                0x000002a4       0x1e /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_udivsi3.o)
+                0x000002a4       0x1e /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_shi.o)
  .ARM.attributes
-                0x000002c2       0x1e /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_divsi3.o)
+                0x000002c2       0x1e /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_udivsi3.o)
  .ARM.attributes
-                0x000002e0       0x1e /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_dvmd_tls.o)
+                0x000002e0       0x1e /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_divsi3.o)
+ .ARM.attributes
+                0x000002fe       0x1e /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_dvmd_tls.o)
 
 .debug_frame    0x00000000      0xfcc
  .debug_frame   0x00000000       0x38 startup.o
@@ -966,7 +983,9 @@ LOAD linker stubs
 .debug_line_str
                 0x00000000       0x97
  .debug_line_str
-                0x00000000       0x97 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_uqi.o)
+                0x00000000       0x97 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_sqi.o)
+ .debug_line_str
+                0x00000097       0x97 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_uqi.o)
  .debug_line_str
                 0x00000097       0x97 /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_shi.o)
  .debug_line_str
@@ -1003,6 +1022,8 @@ __aeabi_uidivmod                                  /usr/lib/gcc/arm-none-eabi/13.
                                                   si4732.o
 __divsi3                                          /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_divsi3.o)
 __gnu_thumb1_case_shi                             /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_shi.o)
+                                                  main.o
+__gnu_thumb1_case_sqi                             /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_sqi.o)
                                                   main.o
 __gnu_thumb1_case_uqi                             /usr/lib/gcc/arm-none-eabi/13.2.1/thumb/v6-m/nofp/libgcc.a(_thumb1_case_uqi.o)
                                                   main.o
