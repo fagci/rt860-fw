@@ -35,9 +35,16 @@
   `0x03BE/0x0019/0x2A38` RSSI был -103 дБм, после замены -94 дБм.
 - RSSI BK: `REG67 & 0x1FF`, дБм = `(raw >> 1) - 160` (как `Rssi2DBm`).
   У SI4732 RSSI не опрашивается (лишний I2C), в UI показывается `--`.
-- SI I2C: `i2c_delay` = `delay_cycles(15)` (~3 мкс). `delay_us()` в hal
-  завышен в ~4–5 раз из-за цикла, поэтому тайминги шины делать через
-  `delay_cycles`; иначе патч SSB (~10 КБ) льётся ~20 с.
+- SI I2C в alpha — аппаратный I2C1 на `PB8`/`PB9` (AF1, open-drain,
+  pull-up), 400 кГц: `CR2.FREQ=24`, `CCR=0x8014` (FS), `TRISE=9` при
+  PCLK1 24 МГц; включение `RCC_APBENR1 |= 1<<21`, сброс
+  `RCC_APBRSTR1 |= 1<<21` (0x4002102C). Так же в стоке (`0x080155F8`) и
+  rt880-fw. Патч SSB (~10 КБ) льётся ~0.3–0.4 с (проверено на живом
+  2026-11-28). Бит-бэнг оставлен только откатом, если HW-probe не ответил;
+  откат скорости 400→100 кГц не нужен и убран.
+- Бит-бэнг I2C (резерв): `i2c_delay` = `delay_cycles(15)` (~3 мкс).
+  `delay_us()` в hal завышен в ~4–5 раз из-за цикла, поэтому тайминги шины
+  делать через `delay_cycles`; иначе патч SSB (~10 КБ) льётся ~20 с.
 - LCD нельзя перезаписывать целиком на каждом цикле: жужжит в SI.
   `gfx_flush` сравнивает страницу с теневой копией и шлёт только изменения,
   но одной этой защиты мало: полный рендер кадра в RAM каждые 150 мс тоже
@@ -74,6 +81,9 @@ python3 flash.py --port /dev/ttyUSB0 firmware/si4732/si4732.bin
 
 cd firmware/keyboard && make        # keyboard.bin / keyboard.flash.bin
 python3 flash.py --port /dev/ttyUSB0 firmware/keyboard/keyboard.bin
+
+cd firmware/alpha && make           # alpha.bin / alpha.flash.bin
+python3 flash.py --port /dev/ttyUSB0 firmware/alpha/alpha.bin
 ```
 
 Перед прошивкой проверить: кабель программатора потом вынуть, радио в

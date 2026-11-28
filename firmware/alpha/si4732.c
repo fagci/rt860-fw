@@ -32,8 +32,42 @@
 #define FUNC_AM    0x01u
 #define OUT_ANALOG 0x05u
 
+/* Аппаратный I2C1 (PB8/PB9, AF1) — как в стоке. Бит-бэнг оставлен откатом. */
+typedef struct {
+    volatile uint32_t CR1;
+    volatile uint32_t CR2;
+    volatile uint32_t OAR1;
+    volatile uint32_t OAR2;
+    volatile uint32_t DR;
+    volatile uint32_t SR1;
+    volatile uint32_t SR2;
+    volatile uint32_t CCR;
+    volatile uint32_t TRISE;
+} HwI2c;
+
+#define HW_I2C      ((HwI2c *)0x40005400u)
+#define RCC_APBRSTR1 (*(volatile uint32_t *)0x4002102Cu)
+
+#define HW_CR1_PE    0x0001u
+#define HW_CR1_START 0x0100u
+#define HW_CR1_STOP  0x0200u
+#define HW_CR1_ACK   0x0400u
+#define HW_CR1_SWRST 0x8000u
+
+#define HW_SR1_SB    0x0001u
+#define HW_SR1_ADDR  0x0002u
+#define HW_SR1_BTF   0x0004u
+#define HW_SR1_RXNE  0x0040u
+#define HW_SR1_TXE   0x0080u
+#define HW_SR1_AF    0x0400u
+#define HW_SR2_BUSY  0x0002u
+
+#define HW_CCR_400K  0x8014u /* FS | 24 МГц/(3*400 кГц) */
+#define HW_TRISE_400 9u
+
 static bool s_present;
 static bool s_on;
+static bool s_hw;   /* true — аппаратный I2C1, false — бит-бэнг */
 static uint8_t s_family; /* 0 none, 1 AM patch, 2 SSB patch, 3 FM */
 static uint8_t s_patch_ok;
 
@@ -64,6 +98,215 @@ static void sda_low(void) { gpio_clr(GPIOB, 9); }
 static void scl_high(void) { gpio_set(GPIOB, 8); }
 static void scl_low(void) { gpio_clr(GPIOB, 8); }
 static bool sda_read(void) { return gpio_get(GPIOB, 9); }
+
+static void hw_config(void)
+{
+    HW_I2C->CR1 = 0u;
+    HW_I2C->CR2 = 24u; /* FREQ = PCLK1, МГц */
+    HW_I2C->CCR = HW_CCR_400K;
+    HW_I2C->TRISE = HW_TRISE_400;
+    HW_I2C->CR1 = HW_CR1_PE;
+}
+
+static void hw_reset(void)
+{
+    HW_I2C->CR1 = HW_CR1_SWRST;
+    HW_I2C->CR1 = 0u;
+    hw_config();
+}
+
+static bool hw_wait_flag(uint32_t mask)
+{
+    uint32_t timeout = 100000u;
+    while ((HW_I2C->SR1 & mask) == 0u) {
+        if (--timeout == 0u) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static bool hw_wait_addr(void)
+{
+    uint32_t timeout = 100000u;
+    while ((HW_I2C->SR1 & (HW_SR1_ADDR | HW_SR1_AF)) == 0u) {
+        if (--timeout == 0u) {
+            return false;
+        }
+    }
+    return (HW_I2C->SR1 & HW_SR1_ADDR) != 0u;
+}
+
+static void hw_wait_idle(void)
+{
+    uint32_t timeout = 100000u;
+    while ((HW_I2C->SR2 & HW_SR2_BUSY) != 0u) {
+        if (--timeout == 0u) {
+            break;
+        }
+    }
+}
+
+static bool hw_probe(void)
+{
+    if ((HW_I2C->SR2 & HW_SR2_BUSY) != 0u) {
+        hw_reset();
+    }
+    HW_I2C->CR1 |= HW_CR1_START;
+    if (!hw_wait_flag(HW_SR1_SB)) {
+        hw_reset();
+        return false;
+    }
+    HW_I2C->DR = (uint8_t)(SI_ADDR << 1);
+    bool ok = hw_wait_addr();
+    (void)HW_I2C->SR1;
+    (void)HW_I2C->SR2;
+    HW_I2C->CR1 |= HW_CR1_STOP;
+    hw_wait_idle();
+    if (!ok) {
+        hw_reset();
+    }
+    return ok;
+}
+
+static bool hw_write(const uint8_t *buf, uint8_t len)
+{
+    if ((HW_I2C->SR2 & HW_SR2_BUSY) != 0u) {
+        hw_reset();
+    }
+    HW_I2C->CR1 |= HW_CR1_START;
+    if (!hw_wait_flag(HW_SR1_SB)) {
+        hw_reset();
+        return false;
+    }
+    HW_I2C->DR = (uint8_t)(SI_ADDR << 1);
+    if (!hw_wait_addr()) {
+        hw_reset();
+        return false;
+    }
+    (void)HW_I2C->SR1;
+    (void)HW_I2C->SR2;
+    for (uint8_t i = 0; i < len; i++) {
+        if (!hw_wait_flag(HW_SR1_TXE)) {
+            hw_reset();
+            return false;
+        }
+        HW_I2C->DR = buf[i];
+    }
+    if (!hw_wait_flag(HW_SR1_BTF)) {
+        hw_reset();
+        return false;
+    }
+    HW_I2C->CR1 |= HW_CR1_STOP;
+    hw_wait_idle();
+    return true;
+}
+
+static bool hw_read(uint8_t *buf, uint8_t len)
+{
+    if ((HW_I2C->SR2 & HW_SR2_BUSY) != 0u) {
+        hw_reset();
+    }
+    HW_I2C->CR1 |= HW_CR1_START;
+    if (!hw_wait_flag(HW_SR1_SB)) {
+        hw_reset();
+        return false;
+    }
+    HW_I2C->DR = (uint8_t)((SI_ADDR << 1) | 1u);
+    if (!hw_wait_addr()) {
+        hw_reset();
+        return false;
+    }
+    (void)HW_I2C->SR1;
+    (void)HW_I2C->SR2;
+
+    /* Одиночный байт (CTS): NACK и STOP до приёма. */
+    if (len == 1u) {
+        HW_I2C->CR1 &= ~HW_CR1_ACK;
+        HW_I2C->CR1 |= HW_CR1_STOP;
+        if (!hw_wait_flag(HW_SR1_RXNE)) {
+            hw_reset();
+            return false;
+        }
+        buf[0] = (uint8_t)HW_I2C->DR;
+        hw_wait_idle();
+        return true;
+    }
+
+    /* Длина >= 4 (GET_REV/RSQ); для 2..3 не используется. */
+    HW_I2C->CR1 |= HW_CR1_ACK;
+    uint8_t n = len;
+    while (n > 3u) {
+        if (!hw_wait_flag(HW_SR1_RXNE)) {
+            hw_reset();
+            return false;
+        }
+        *buf++ = (uint8_t)HW_I2C->DR;
+        n--;
+    }
+    if (!hw_wait_flag(HW_SR1_BTF)) {
+        hw_reset();
+        return false;
+    }
+    HW_I2C->CR1 &= ~HW_CR1_ACK;
+    if (!hw_wait_flag(HW_SR1_RXNE)) {
+        hw_reset();
+        return false;
+    }
+    *buf++ = (uint8_t)HW_I2C->DR;
+    n--;
+    if (!hw_wait_flag(HW_SR1_BTF)) {
+        hw_reset();
+        return false;
+    }
+    HW_I2C->CR1 |= HW_CR1_STOP;
+    if (!hw_wait_flag(HW_SR1_RXNE)) {
+        hw_reset();
+        return false;
+    }
+    *buf++ = (uint8_t)HW_I2C->DR;
+    n--;
+    while (n > 0u) {
+        if (!hw_wait_flag(HW_SR1_RXNE)) {
+            hw_reset();
+            return false;
+        }
+        *buf++ = (uint8_t)HW_I2C->DR;
+        n--;
+    }
+    hw_wait_idle();
+    return true;
+}
+
+static void hw_begin(void)
+{
+    RCC_APBENR1 |= PIN(21); /* I2C1EN */
+    RCC_APBRSTR1 |= PIN(21);
+    RCC_APBRSTR1 &= ~PIN(21);
+
+    gpio_mode(GPIOB, 8, PIN_MODE_AF);
+    gpio_mode(GPIOB, 9, PIN_MODE_AF);
+    GPIOB->OTYPER |= PIN(8) | PIN(9);
+    gpio_pull(GPIOB, 8, PIN_PULL_UP);
+    gpio_pull(GPIOB, 9, PIN_PULL_UP);
+    GPIOB->AFRH = (GPIOB->AFRH & ~0xFFu) | 0x11u; /* PB8/PB9 = AF1 */
+
+    hw_config();
+    s_hw = true;
+}
+
+static void hw_end(void)
+{
+    HW_I2C->CR1 = 0u;
+    gpio_mode(GPIOB, 8, PIN_MODE_OUTPUT);
+    gpio_mode(GPIOB, 9, PIN_MODE_OUTPUT);
+    GPIOB->OTYPER |= PIN(8) | PIN(9);
+    gpio_pull(GPIOB, 8, PIN_PULL_UP);
+    gpio_pull(GPIOB, 9, PIN_PULL_UP);
+    gpio_set(GPIOB, 8);
+    gpio_set(GPIOB, 9);
+    s_hw = false;
+}
 
 static void i2c_start(void)
 {
@@ -151,6 +394,9 @@ static uint8_t i2c_read_byte(bool ack)
 
 static bool si_write(const uint8_t *buf, uint8_t len)
 {
+    if (s_hw) {
+        return hw_write(buf, len);
+    }
     i2c_start();
     bool ok = i2c_write_byte((uint8_t)(SI_ADDR << 1));
     for (uint8_t i = 0; ok && i < len; i++) {
@@ -162,6 +408,9 @@ static bool si_write(const uint8_t *buf, uint8_t len)
 
 static bool si_read(uint8_t *buf, uint8_t len)
 {
+    if (s_hw) {
+        return hw_read(buf, len);
+    }
     i2c_start();
     bool ok = i2c_write_byte((uint8_t)((SI_ADDR << 1) | 1u));
     for (uint8_t i = 0; ok && i < len; i++) {
@@ -357,6 +606,14 @@ void si_init(void)
     delay_ms(20);
     si_reset_bus();
     s_present = si_probe();
+
+    /* Пробуем аппаратный I2C1 (400 кГц); при отказе — бит-бэнг. */
+    if (s_present) {
+        hw_begin();
+        if (!hw_probe()) {
+            hw_end();
+        }
+    }
 }
 
 bool si_present(void)
