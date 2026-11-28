@@ -13,7 +13,11 @@
 #define REG_39 0x39u
 #define REG_43 0x43u
 #define REG_47 0x47u
+#define REG_48 0x48u
+#define REG_65 0x65u
 #define REG_67 0x67u
+#define REG_73 0x73u
+#define REG_7E 0x7Eu
 
 #define REG30_RX 0xBFF1u
 #define REG30_CAL 0x0200u /* промежуточное состояние для импульса, как в s0v4 */
@@ -25,6 +29,22 @@ static uint16_t s_filter = BK_RX_ENABLE;
 static uint16_t s_conn;
 static uint16_t s_rf_written = 0xFFFFu;
 static uint16_t s_reg30 = REG30_RX;
+
+/* Write-through кэш для регистров, которые читаются перед изменением
+ * (RMW): экономит медленное бит-банг чтение. */
+static uint16_t s_cache_48 = 0xFFFFu;
+static uint16_t s_cache_73 = 0xFFFFu;
+static uint16_t s_cache_7e = 0xFFFFu;
+
+static uint16_t *bk_cache_slot(uint8_t reg)
+{
+    switch (reg) {
+    case REG_48: return &s_cache_48;
+    case REG_73: return &s_cache_73;
+    case REG_7E: return &s_cache_7e;
+    default: return 0;
+    }
+}
 
 static void bk_delay_write(void)
 {
@@ -66,6 +86,10 @@ static void bk_write_reg(uint8_t reg, uint16_t value)
     if (reg == REG_30) {
         s_reg30 = value;
     }
+    uint16_t *slot = bk_cache_slot(reg);
+    if (slot) {
+        *slot = value;
+    }
 }
 
 static uint16_t bk_read_reg(uint8_t reg)
@@ -100,9 +124,22 @@ static uint16_t bk_read_reg(uint8_t reg)
     return value;
 }
 
+static uint16_t bk_read_reg_cfg(uint8_t reg)
+{
+    uint16_t *slot = bk_cache_slot(reg);
+    if (slot && *slot != 0xFFFFu) {
+        return *slot;
+    }
+    uint16_t value = bk_read_reg(reg);
+    if (slot) {
+        *slot = value;
+    }
+    return value;
+}
+
 static void bk_set_reg_bits(uint8_t reg, uint16_t mask, uint16_t value)
 {
-    uint16_t r = bk_read_reg(reg);
+    uint16_t r = bk_read_reg_cfg(reg);
     r &= (uint16_t)~mask;
     r |= (uint16_t)(value & mask);
     bk_write_reg(reg, r);
@@ -118,10 +155,10 @@ static void bk_set_freq(uint32_t f10)
 /* AGC как в k1-fw/rt880: REG_7E только режим+индекс, без DC-битов. */
 static void bk_agc(bool fm)
 {
-    uint16_t r = bk_read_reg(0x7E);
+    uint16_t r = bk_read_reg_cfg(REG_7E);
     r &= (uint16_t)~((1u << 15) | (7u << 12));
     r |= (uint16_t)(3u << 12); /* фиксированный индекс 3, AGC включён */
-    bk_write_reg(0x7E, r);
+    bk_write_reg(REG_7E, r);
 
     bk_write_reg(0x13, 0x03DFu);
     bk_write_reg(0x14, fm ? 0x0210u : 0x0000u);
@@ -260,6 +297,11 @@ void bk_set_am(void)
 uint16_t bk_rssi(void)
 {
     return bk_read_reg(REG_67) & 0x1FFu;
+}
+
+uint8_t bk_noise(void)
+{
+    return (uint8_t)(bk_read_reg(REG_65) & 0x7Fu);
 }
 
 uint8_t bk_snr(void)

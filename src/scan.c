@@ -15,6 +15,10 @@
 #define SCAN_SQL_DELAY_MS 55u /* SQL_DELAY из stock */
 #define SQL_MARGIN 10u
 #define SQL_HYST 4u
+#define SQL_NOISE_MAX 46u /* штатный шумодав: noise <= 46 */
+/* Быстрый отсев явного шума: не ждём все 55 мс на каждом всплеске. */
+#define SQL_NOISE_HARD 64u
+#define SQL_NOISE_PRESETTLE_MS 15u
 
 #define SCAN_BK_MIN 1800000u
 #define SCAN_BK_MAX 134000000u
@@ -116,6 +120,7 @@ static void scan_reset(void)
     radio_audio(false);
     tune_here();
     delay_ms(20);
+    (void)radio_rssi_raw(); /* начальное значение для UI из кэша radio */
 }
 
 bool scan_start(void)
@@ -410,26 +415,31 @@ static void run_tick(void)
     }
 
     /* Кандидат подтверждаем паузой SQL_DELAY на той же частоте и повторным
-     * замером: порог остановки — шумовой пол + SQL_MARGIN (5 дБ). */
+     * замером: порог остановки — шумовой пол + SQL_MARGIN (5 дБ).
+     * Шумодав (REG65) — доппроверка только после превышения уровня.
+     * Явный шум отсекаем после короткой паузы, не тратя все 55 мс. */
     if (open && !s_listening) {
         s_was_thinking = true;
-        delay_ms(SCAN_SQL_DELAY_MS);
-        uint16_t r2 = radio_rssi_raw();
-        uint16_t thr = (uint16_t)(s_floor + SQL_MARGIN);
-        if (r2 >= thr) {
-            int idx = band_find(s_cur);
-            s_hold_thr = r2 > (uint16_t)(thr + SQL_HYST)
-                             ? (uint16_t)(r2 - SQL_HYST)
-                             : thr;
-            s_listening = true;
-            s_closed_at = 0u;
-            s_state = SCAN_HOLD;
-            radio_audio(true);
-            loot_add(s_cur, MOD_FM,
-                     idx >= 0 ? (uint8_t)idx : vfos[active_vfo].band,
-                     raw_pct(r2));
-            s_next = millis() + SCAN_HOLD_POLL_MS;
-            return;
+        delay_ms(SQL_NOISE_PRESETTLE_MS);
+        if (bk_noise() <= SQL_NOISE_HARD) {
+            delay_ms(SCAN_SQL_DELAY_MS - SQL_NOISE_PRESETTLE_MS);
+            uint16_t r2 = radio_rssi_raw();
+            uint16_t thr = (uint16_t)(s_floor + SQL_MARGIN);
+            if (r2 >= thr && bk_noise() <= SQL_NOISE_MAX) {
+                int idx = band_find(s_cur);
+                s_hold_thr = r2 > (uint16_t)(thr + SQL_HYST)
+                                 ? (uint16_t)(r2 - SQL_HYST)
+                                 : thr;
+                s_listening = true;
+                s_closed_at = 0u;
+                s_state = SCAN_HOLD;
+                radio_audio(true);
+                loot_add(s_cur, MOD_FM,
+                         idx >= 0 ? (uint8_t)idx : vfos[active_vfo].band,
+                         raw_pct(r2));
+                s_next = millis() + SCAN_HOLD_POLL_MS;
+                return;
+            }
         }
         if (s_sql < 0xFFF0u) {
             s_sql++;

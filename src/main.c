@@ -518,7 +518,6 @@ static void draw_scan(void)
     p = put_str(p, "HIT ");
     p = put_u32(p, loot_count(), 2u);
     p = put_str(p, " R");
-    (void)radio_rssi_raw();
     p = put_signed(p, radio_rssi_dbm(), 1u);
     p = put_str(p, " P");
     p = put_signed(p, scan_peak_dbm(), 1u);

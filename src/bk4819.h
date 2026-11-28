@@ -25,6 +25,7 @@ bool bk_tune_fast(uint32_t f10);
 void bk_set_fm(void);
 void bk_set_am(void);
 uint16_t bk_rssi(void);
+uint8_t bk_noise(void);
 uint8_t bk_snr(void);
 void bk_select_filter(uint16_t bits);
 void bk_select_conn(uint16_t bits);
