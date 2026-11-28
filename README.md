@@ -10,22 +10,25 @@ SHA-256 EXE: `ed0f8f98b4d6f3f5854889f109d150086f0982ab2a40e63a398c1f27d29f1446`.
 
 | Путь | Что это |
 |---|---|
-| `firmware/RT860_V1.09_250717.hex` | извлечённый Intel HEX, 6972 записи |
-| `firmware/RT860_V1.09_250717.bin` | образ приложения, 111 484 байта (`0x08002000..0x0801D37B`) |
-| `firmware/RT860_V1.09_250717.flash.bin` | ровно 122 880 байт: образ + нули до `0x0801FFFF` (то, что шлёт стоковый EXE) |
-| `firmware/SHA256SUMS` | контрольные суммы трёх файлов |
-| `firmware/strings.txt` | ASCII-строки с виртуальными адресами |
-| `firmware/vector_table.txt` | таблица векторов (48 записей) |
-| `firmware/functions.csv` | 1145 функций: адрес, размер, имя r2 |
-| `firmware/disasm.txt` | эвристический дизасм по границам функций (данные/literal pools могут попадать в код) |
-| `firmware/minimal/` | минимальная прошивка-blinker: исходники, Makefile, `blink.*` |
-| `firmware/display/` | демо LCD: инициализация, очистка, текст «RT-860» |
-| `firmware/si4732/` | демо SI4732: probe I2C, POWER_UP, GET_REV, FM-скан и звук |
-| `updater_src/` | декомпилированный C#-исходник прошивальщика (ILSpy) |
-| `flash.py` | кроссплатформенный прошивальщик по стоковому протоколу |
+| `info/stock/RT860_V1.09_250717.hex` | извлечённый Intel HEX, 6972 записи |
+| `info/stock/RT860_V1.09_250717.bin` | образ приложения, 111 484 байта (`0x08002000..0x0801D37B`) |
+| `info/stock/RT860_V1.09_250717.flash.bin` | ровно 122 880 байт: образ + нули до `0x0801FFFF` (то, что шлёт стоковый EXE) |
+| `info/stock/SHA256SUMS` | контрольные суммы трёх файлов |
+| `info/stock/strings.txt` | ASCII-строки с виртуальными адресами |
+| `info/stock/vector_table.txt` | таблица векторов (48 записей) |
+| `info/stock/functions.csv` | 1145 функций: адрес, размер, имя r2 |
+| `info/stock/disasm.txt` | эвристический дизасм по границам функций (данные/literal pools могут попадать в код) |
+| `info/legacy/minimal/` | минимальная прошивка-blinker: исходники, Makefile, `blink.*` |
+| `info/legacy/display/` | демо LCD: инициализация, очистка, текст «RT-860» |
+| `info/legacy/si4732/` | демо SI4732: probe I2C, POWER_UP, GET_REV, FM-скан и звук |
+| `info/updater/` | декомпилированный C#-исходник прошивальщика (ILSpy) |
+| `src/` | актуальная прошивка alpha: исходники, Makefile, `linker.ld` |
+| `info/prebuilt/alpha/` | последняя локальная сборка alpha (`*.elf`, `*.bin`, `*.hex`, `*.map`) |
+| `tools/flash.py` | кроссплатформенный прошивальщик по стоковому протоколу |
 | `tools/extract_firmware.py` | повторное извлечение HEX/BIN из EXE без внешних зависимостей |
-| `PINOUT.md` | пины MCU и чипов (LQFP64, BK4819, SI4732, W25Q, LCD, GPS) |
-| `pins.csv` | те же связи машинно-читаемо |
+| `info/PINOUT.md` | пины MCU и чипов (LQFP64, BK4819, SI4732, W25Q, LCD, GPS) |
+| `info/pins.csv` | те же связи машинно-читаемо |
+| `.github/workflows/build.yml` | CI: сборка alpha и демо, релизы по тегам `v*` |
 
 SHA-256 прошивки:
 
@@ -33,6 +36,28 @@ SHA-256 прошивки:
 90a497fcd7d0a3edf93a3fe3d3b0e55d7937c845b418a3f018be258bb8b54404  RT860_V1.09_250717.hex
 8ea06e05322afabb3dba132cc6dd2dbf43f043bb6a555d86083a8171c4bd9264  RT860_V1.09_250717.bin
 85c619ead4403dff23265079ab2e0c6e04375ec1e024ae3b85b9d1f7d7eac09b  RT860_V1.09_250717.flash.bin
+```
+
+## Сборка и релизы
+
+Актуальная прошивка — `src/`. Нужен `arm-none-eabi-gcc`:
+
+```
+make            # сборка alpha (то же, что make -C src)
+make legacy     # дополнительно собрать все демо из info/legacy
+make clean
+```
+
+Выход в `src/`: `alpha.elf`, `alpha.bin`, `alpha.hex`, `alpha.flash.bin`
+(120 КиБ с нулевым хвостом), `alpha.map`.
+
+GitHub Actions (`.github/workflows/build.yml`) собирает прошивку и все демо на
+каждый push/PR, а по тегу `v*` публикует GitHub Release с `alpha.bin`,
+`alpha.hex`, `alpha.flash.bin`, `alpha.map` и `SHA256SUMS`:
+
+```
+git tag v1.0.0 && git push origin v1.0.0
+python3 tools/flash.py --port /dev/ttyUSB0 alpha.bin
 ```
 
 ## Раскладка flash
@@ -174,20 +199,20 @@ Mute Code; high/low power и т.д. Голосовых данных в 110 Ки�
 Сначала только проверка образа, без порта:
 
 ```
-python3 flash.py --dry-run firmware/RT860_V1.09_250717.hex
+python3 tools/flash.py --dry-run info/stock/RT860_V1.09_250717.hex
 ```
 
 Прошивка (зажать PTT, включить радио, отпустить PTT, подключить кабель):
 
 ```
-python3 flash.py --port /dev/ttyUSB0 firmware/RT860_V1.09_250717.hex
+python3 tools/flash.py --port /dev/ttyUSB0 info/stock/RT860_V1.09_250717.hex
 ```
 
 `flash.py` можно кормить `.hex`, образом приложения `.bin` или готовым
 `.flash.bin`; на выходе всегда 122 880 байт с нулевым хвостом, как у
 стокового EXE. Требуется `pyserial`.
 
-Проверено локально: `python3 -m py_compile flash.py tools/extract_firmware.py`,
+Проверено локально: `python3 -m py_compile tools/flash.py tools/extract_firmware.py`,
 `--dry-run` для всех трёх файлов даёт SHA-256
 `85c619ead4403dff23265079ab2e0c6e04375ec1e024ae3b85b9d1f7d7eac09b`
 (это хэш 120-КиБ образа с нулевым хвостом). Полный прогон `flash.py` через
@@ -198,7 +223,7 @@ checksum/seq) завершается `rc=0`. На живом RT-860 прошит
 
 ## Минимальная прошивка (blink)
 
-`firmware/minimal/` — самостоятельный образ приложения без SDK. Стартует с
+`info/legacy/minimal/` — самостоятельный образ приложения без SDK. Стартует с
 `0x08002000`, ставит `VTOR`, настраивает `PA13`/`PA14` (вероятные красный и
 зелёный светодиоды) и `PF9` (неизвестный управляющий выход) как выходы и мигает
 ими с периодом около секунды. Тактирование не настраивается: используется то,
@@ -211,7 +236,7 @@ checksum/seq) завершается `rc=0`. На живом RT-860 прошит
 Сборка (нужен `arm-none-eabi-gcc`):
 
 ```
-cd firmware/minimal
+cd info/legacy/minimal
 make
 ```
 
@@ -222,7 +247,7 @@ make
 Прошивка тем же способом, что и стоковая:
 
 ```
-python3 flash.py --port /dev/ttyUSB0 firmware/minimal/blink.bin
+python3 tools/flash.py --port /dev/ttyUSB0 info/legacy/minimal/blink.bin
 ```
 
 `flash.py` сам дополнит `.bin` до 120 КиБ; можно передать и `.hex`, и готовый
@@ -260,13 +285,13 @@ python3 flash.py --port /dev/ttyUSB0 firmware/minimal/blink.bin
   0xA0, 0x40, 0xB0, 0xA6, 0xAF`; рабочий контраст на этом экземпляре —
   `0x14` (0x20 даёт почти полностью чёрный фон).
 
-`firmware/display/` — демо: очистка экрана и текст «RT-860» в page 4 (5×7
-шрифт, колонки LSB=top). Сборка/прошивка как у `firmware/minimal/`:
+`info/legacy/display/` — демо: очистка экрана и текст «RT-860» в page 4 (5×7
+шрифт, колонки LSB=top). Сборка/прошивка как у `info/legacy/minimal/`:
 
 ```
-cd firmware/display
+cd info/legacy/display
 make
-python3 ../../flash.py --port /dev/ttyUSB0 display.bin
+python3 ../../../tools/flash.py --port /dev/ttyUSB0 display.bin
 ```
 
 `display.bin` — 952 байта; SHA-256 120-КиБ образа:
@@ -279,12 +304,12 @@ python3 ../../flash.py --port /dev/ttyUSB0 display.bin
 
 Это не BK1080: сток работает с SI4732 по I2C1 (`PB8` SCL / `PB9` SDA), 7-bit
 адрес `0x11` (8-bit `0x22`), а `PF1` — reset/enable (держится 0, перед
-инициализацией поднимается в 1). Демо `firmware/si4732/`:
+инициализацией поднимается в 1). Демо `info/legacy/si4732/`:
 
 ```
-cd firmware/si4732
+cd info/legacy/si4732
 make
-python3 ../../flash.py --port /dev/ttyUSB0 si4732.bin
+python3 ../../../tools/flash.py --port /dev/ttyUSB0 si4732.bin
 ```
 
 Выключить/включить радио (не PTT). Экран: `ACK 0X11`, `POWER UP OK`,

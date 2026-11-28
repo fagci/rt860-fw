@@ -4,9 +4,9 @@
 В .NET-строке updater'а лежит Intel HEX без переводов строк:
   :020000040800F2:10200000703C0020...
 Скрипт ищет UTF-16LE-строку от :020000040800 до :00000001FF, проверяет
-контрольные суммы записей и раскладывает результат в firmware/.
+контрольные суммы записей и раскладывает результат в info/stock/.
 
-  python3 tools/extract_firmware.py [RT860*.exe] [--out-dir firmware]
+  python3 tools/extract_firmware.py [RT860*.exe] [--out-dir info/stock]
 """
 
 import argparse
@@ -78,7 +78,7 @@ def main():
     here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     ap = argparse.ArgumentParser()
     ap.add_argument("exe", nargs="?", default=os.path.join(here, "RT860 Upgrade V1_09_250717.exe"))
-    ap.add_argument("--out-dir", default=os.path.join(here, "firmware"))
+    ap.add_argument("--out-dir", default=os.path.join(here, "info", "stock"))
     ap.add_argument("--name", default="RT860_V1.09_250717")
     args = ap.parse_args()
 

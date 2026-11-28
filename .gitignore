@@ -1,0 +1,12 @@
+*.o
+__pycache__/
+*.pyc
+.DS_Store
+/dist/
+
+# alpha build outputs (cache/build only; releases are built in CI)
+/src/alpha.elf
+/src/alpha.bin
+/src/alpha.hex
+/src/alpha.flash.bin
+/src/alpha.map
