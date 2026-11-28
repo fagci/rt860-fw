@@ -16,12 +16,25 @@
   Для SI4732 наоборот: `PF1=1` (reset/enable), `PA6=1` на время приёма.
 - Тон BK4819: полный RX init (`REG30=0xBFF1`), затем `REG70=0xC000`,
   `REG71=freq*10.324`, `REG30=0xC3FA`, `REG47=0x6340`.
-- Готовые образцы: `firmware/display/` (LCD), `firmware/bk4819/` (BK4819+звук).
+- Готовые образцы: `firmware/display/` (LCD), `firmware/bk4819/` (BK4819+звук),
+  `firmware/keyboard/` (матрица + ADC-кнопки + PTT).
 - FM/AM-чип — SI4732 (не BK1080): I2C1 `PB8`/`PB9`, 7-bit `0x11` (0x22),
   reset/enable `PF1` (0 -> 1 перед init). В стоке: I2C-обмен `0x08015b64`,
   init `0x0801576c`, PF1 поднимается в `0x08014b88`, опускается в
   `0x0800beec`. Демо: `firmware/si4732/` (probe, POWER_UP, GET_REV,
   FM-скан + звук; проверено на живом 2026-11-28).
+- Клавиатура (проверено на живом 2026-11-28): матрица 4×4, столбцы
+  active-low `PA12, PB7, PB6, PF5` (группы бит 0..3, 4..7, 8..11, 12..15),
+  строки `PB10, PA8, PB2, PA11`. Физически:
+  `1 2 3 ? / 4 5 6 UP / 7 8 9 MENU / * 0 # DOWN`.
+  Коды: цифры 0..9, `STAR=14`, `HASH=15`, `UP=11`, `MENU=12`, `DOWN=13`;
+  правый верхний бит 12 стоком не используется (0xFF).
+  Три ADC-кнопки на `PA0`: `SIDE1 <1990` (код 17), `SIDE2 1990..2824`
+  (код 10), `ALARM 2825..3589` (код 16), нет нажатия ~`0x0FFF`.
+  `PA1=0x0FFF`, `PA7≈0x04CE` — не клавиши. PTT — `PA10` active-low.
+  Демо: `firmware/keyboard/` (8-кратное усреднение, гистерезис ±64).
+  Грабли: `0x08016538` читает строки до переключения столбца (группа 0 =
+  PA12); для ADC software start нужен `EXTSEL=7`, иначе `SWSTART` игнорируется.
 
 ## Сборка и прошивка
 
@@ -31,6 +44,9 @@ python3 flash.py --port /dev/ttyUSB0 firmware/bk4819/bk4819.bin
 
 cd firmware/si4732 && make          # si4732.bin / si4732.flash.bin
 python3 flash.py --port /dev/ttyUSB0 firmware/si4732/si4732.bin
+
+cd firmware/keyboard && make        # keyboard.bin / keyboard.flash.bin
+python3 flash.py --port /dev/ttyUSB0 firmware/keyboard/keyboard.bin
 ```
 
 Перед прошивкой проверить: кабель программатора потом вынуть, радио в
