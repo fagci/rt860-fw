@@ -25,6 +25,7 @@ typedef struct {
 #define RCC_IOPENR   (*(volatile uint32_t *)0x40021034u)
 #define RCC_APBENR2  (*(volatile uint32_t *)0x40021040u)
 #define RCC_APBENR1  (*(volatile uint32_t *)0x4002103Cu)
+#define RCC_APBRSTR2 (*(volatile uint32_t *)0x40021030u)
 
 #define SYST_CSR   (*(volatile uint32_t *)0xE000E010u)
 #define SYST_RVR   (*(volatile uint32_t *)0xE000E014u)

@@ -9,6 +9,7 @@ extern uint32_t _ebss;
 
 void Reset_Handler(void);
 void Default_Handler(void);
+void USART1_IRQHandler(void);
 int main(void);
 
 __attribute__((section(".isr_vector"), used))
@@ -56,7 +57,7 @@ static const uint32_t vector_table[48] = {
     (uint32_t)Default_Handler,
     (uint32_t)Default_Handler,
     (uint32_t)Default_Handler,
-    (uint32_t)Default_Handler,
+    (uint32_t)USART1_IRQHandler,
     (uint32_t)Default_Handler,
     (uint32_t)Default_Handler,
     (uint32_t)Default_Handler,
@@ -84,6 +85,7 @@ void Reset_Handler(void)
     }
 
     *(volatile uint32_t *)0xE000ED08 = 0x08002000u;
+    __asm volatile("cpsie i" ::: "memory");
     main();
     for (;;) {
     }

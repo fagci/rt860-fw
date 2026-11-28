@@ -1,6 +1,7 @@
 #include "bands.h"
 #include "bandapp.h"
 #include "bk4819.h"
+#include "cmd.h"
 #include "fc.h"
 #include "gfx.h"
 #include "hal.h"
@@ -10,6 +11,8 @@
 #include "radio.h"
 #include "scan.h"
 #include "si4732.h"
+#include "uart.h"
+#include "w25q.h"
 
 #define SCREEN_VFO  0u
 #define SCREEN_LOOT 1u
@@ -1209,6 +1212,9 @@ int main(void)
     hal_init();
     lcd_init();
     keys_init();
+    uart_init(UART_BAUD_DEFAULT);
+    uart_puts("RT860 ALPHA\n");
+    w25q_init();
 
     gfx_clear();
     gfx_text(0, 4, "RT-860 ALPHA");
@@ -1228,6 +1234,8 @@ int main(void)
     *p = 0;
     gfx_fill_rect(0, 28, 128u, 8u, 0u);
     gfx_text(0, 28, line);
+    gfx_fill_rect(0, 40, 128u, 8u, 0u);
+    gfx_text(0, 40, w25q_present() ? "W25Q OK" : "W25Q NO");
     gfx_flush();
 
     delay_ms(600);
@@ -1241,6 +1249,10 @@ int main(void)
 
     for (;;) {
         KeyEvent ev = keys_poll();
+
+        if (cmd_poll()) {
+            last_draw = 0u;
+        }
 
         if (ev.pressed != KEY_NONE || ev.held != KEY_NONE ||
             ev.released != KEY_NONE || ev.repeat != KEY_NONE) {
