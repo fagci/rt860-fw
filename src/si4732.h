@@ -14,6 +14,7 @@ void si_init(void);
 bool si_present(void);
 bool si_acquire(SiMode mode);
 void si_tune(uint32_t f10, SiMode mode);
+void si_tune_fast(uint32_t f10, SiMode mode);
 uint8_t si_rssi(SiMode mode);
 void si_rssi_snr(SiMode mode, uint8_t *rssi, uint8_t *snr);
 void si_set_volume(uint8_t volume);

@@ -422,16 +422,19 @@ static bool si_read(uint8_t *buf, uint8_t len)
 
 static bool si_wait_cts(uint32_t timeout_ms)
 {
-    uint8_t status = 0u;
-    do {
+    uint32_t start = millis();
+    for (;;) {
+        uint8_t status = 0u;
         if (!si_read(&status, 1)) {
             return false;
         }
         if ((status & STATUS_CTS) && !(status & STATUS_ERR)) {
             return true;
         }
-    } while (timeout_ms--);
-    return false;
+        if ((uint32_t)(millis() - start) >= timeout_ms) {
+            return false;
+        }
+    }
 }
 
 static bool si_probe(void)
@@ -644,7 +647,7 @@ bool si_acquire(SiMode mode)
     return true;
 }
 
-void si_tune(uint32_t f10, SiMode mode)
+static void si_tune_mode(uint32_t f10, SiMode mode, bool fast)
 {
     uint16_t value;
     uint8_t cmd[6] = { 0 };
@@ -665,9 +668,9 @@ void si_tune(uint32_t f10, SiMode mode)
     value = (uint16_t)(f10 / 100u); /* kHz */
     cmd[0] = CMD_AM_TUNE_FREQ;
     if (mode == SI_MODE_USB) {
-        cmd[1] = 0x80u;
+        cmd[1] = fast ? 0x81u : 0x80u;
     } else if (mode == SI_MODE_LSB) {
-        cmd[1] = 0x40u;
+        cmd[1] = fast ? 0x41u : 0x40u;
     } else {
         cmd[1] = 0x01u;
     }
@@ -677,6 +680,18 @@ void si_tune(uint32_t f10, SiMode mode)
     si_wait_cts(200u);
     si_write(cmd, 6);
     si_wait_cts(300u);
+}
+
+void si_tune(uint32_t f10, SiMode mode)
+{
+    si_tune_mode(f10, mode, false);
+}
+
+/* Перестройка без калибровки — для скана: точное SSB-колесо не успевает
+ * за шагом 1 кГц, и RSQ читался от предыдущей частоты. */
+void si_tune_fast(uint32_t f10, SiMode mode)
+{
+    si_tune_mode(f10, mode, true);
 }
 
 uint8_t si_rssi(SiMode mode)

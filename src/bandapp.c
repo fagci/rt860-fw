@@ -31,6 +31,7 @@ static uint32_t s_cur;
 static uint32_t s_return_f;
 static uint32_t s_next;
 static bool s_scanning;
+static bool s_warm;
 static uint16_t s_chan;
 static uint16_t s_chans;
 static uint16_t s_done;
@@ -84,6 +85,16 @@ static void tune(uint32_t f)
     v->f10 = f;
     s_cur = f;
     si_tune(f, mode_of(v->mod));
+}
+
+/* Скан шагает быстрее точной настройки SSB: без FAST чип не успевает
+ * встать на частоту за выдержку канала, и RSQ читается от прошлой. */
+static void tune_scan(uint32_t f)
+{
+    Vfo *v = &vfos[active_vfo];
+    v->f10 = f;
+    s_cur = f;
+    si_tune_fast(f, mode_of(v->mod));
 }
 
 static bool band_ok(uint8_t idx)
@@ -165,7 +176,8 @@ static void rescan_from(uint32_t return_f)
     s_rssi = 0u;
     s_snr = 0u;
     s_scanning = true;
-    tune(s_range.start);
+    s_warm = true;
+    tune_scan(s_range.start);
     s_next = millis() + BA_SETTLE_MS;
 }
 
@@ -326,6 +338,16 @@ static void scan_tick(void)
 {
     uint8_t rssi = 0u;
     uint8_t snr = 0u;
+
+    if (s_warm) {
+        /* Первый RSQ после входа/смены полосы может отдавать прежнюю
+         * частоту — читаем вхолостую и ждём ещё один интервал. */
+        s_warm = false;
+        si_rssi_snr(mode_of(vfos[active_vfo].mod), &rssi, &snr);
+        s_next = millis() + BA_SETTLE_MS;
+        return;
+    }
+
     si_rssi_snr(mode_of(vfos[active_vfo].mod), &rssi, &snr);
     s_rssi = rssi;
     s_snr = snr;
@@ -361,7 +383,7 @@ static void scan_tick(void)
         return;
     }
 
-    tune(s_range.start + (uint32_t)s_chan * s_range.step);
+    tune_scan(s_range.start + (uint32_t)s_chan * s_range.step);
     s_next = millis() + BA_SETTLE_MS;
 }
 
