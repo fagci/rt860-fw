@@ -472,7 +472,7 @@ static void draw_battery_small(uint8_t y)
     gfx_fill_rect(bx, (uint8_t)(y + 4u), 9u, 1u, 1u);
     gfx_fill_rect(bx, y, 1u, 5u, 1u);
     gfx_fill_rect((uint8_t)(bx + 8u), y, 1u, 5u, 1u);
-    gfx_fill_rect((uint8_t)(bx + 9u), (uint8_t)(y + 1u), 1u, 2u, 1u);
+    gfx_fill_rect((uint8_t)(bx + 9u), (uint8_t)(y + 1u), 1u, 3u, 1u);
     gfx_fill_rect((uint8_t)(bx + 1u), (uint8_t)(y + 1u), 7u, 3u, 0u);
     if (battery_valid()) {
         uint8_t w = (uint8_t)((battery_level() * 7u) / 15u);
@@ -514,7 +514,9 @@ static void draw_vfo_block(uint8_t y, Vfo *v, bool active, bool editing,
                            y, "RX");
         }
     }
-    gfx_text_small_right(127u, y, mod_name(v->mod));
+    /* +2: пустой столбец x=127 и правый просвет шрифта — прижимаем
+     * вид модуляции к краю экрана. */
+    gfx_text_small_right(129u, y, mod_name(v->mod));
 
     p = put_step(line, v->step);
     *p = 0;
@@ -644,54 +646,56 @@ static uint8_t band_scale_x(uint32_t f, uint32_t start, uint32_t end)
 static void draw_band(void)
 {
     char line[24];
+    char lo[12];
+    char hi[12];
     char *p;
+    const char *state = bandapp_scanning() ? "RUN" : "HOLD";
+    uint8_t w;
 
     gfx_clear();
     draw_status_bar();
 
-    p = line;
-    p = put_str(p, "BAND ");
-    p = put_str(p, bandapp_name());
-    *p++ = ' ';
-    if (bandapp_scanning()) {
-        p = put_str(p, "SCAN");
-    } else {
-        p = put_str(p, "HIT ");
-        p = put_u32(p, bandapp_found(), 2u);
+    /* Бейдж и шаг — как в сканере BK (длинное 5). */
+    gfx_text_small_inv(1u, VFO_BLOCK1_Y, state);
+    if (!bandapp_scanning()) {
+        gfx_text_small((uint8_t)(gfx_text_small_width(state) + 3u),
+                       VFO_BLOCK1_Y, "RX");
     }
+
+    p = put_step(line, vfos[active_vfo].step);
     *p = 0;
-    gfx_text_small(0, 8u, line);
+    gfx_text_small(0, (uint8_t)(VFO_BLOCK1_Y + VFO_STEP_DY), line);
+    draw_freq(VFO_BLOCK1_Y, bandapp_freq(), vfos[active_vfo].step, true);
 
-    draw_freq(13u, bandapp_freq(), vfos[active_vfo].step, true);
+    /* Границы полосы по краям, имя полосы — по центру. */
+    fmt_mhz(bandapp_start_f(), vfos[active_vfo].step, lo);
+    fmt_mhz(bandapp_end_f(), vfos[active_vfo].step, hi);
+    gfx_text_small(0, 28u, lo);
+    gfx_text_small_right(127u, 28u, hi);
+    w = gfx_text_small_width(bandapp_name());
+    gfx_text_small((uint8_t)(64u - w / 2u), 28u, bandapp_name());
 
+    /* Слева — прогресс скана (в HOLD — SNR), справа — число находок. */
     p = line;
     if (bandapp_scanning()) {
         p = put_str(p, "SCAN ");
         p = put_u32(p, bandapp_scan_percent(), 1u);
         *p++ = '%';
-        p = put_str(p, "  HIT ");
-        p = put_u32(p, bandapp_found(), 2u);
     } else {
         p = put_str(p, "SNR ");
         p = put_u32(p, bandapp_snr(), 2u);
-        p = put_str(p, "  RSSI ");
-        p = put_u32(p, bandapp_rssi(), 3u);
     }
     *p = 0;
-    gfx_text_small(0, 28u, line);
+    gfx_text_small(0, 35u, line);
 
-    char lo[12];
-    char hi[12];
-    fmt_mhz(bandapp_start_f(), vfos[active_vfo].step, lo);
-    fmt_mhz(bandapp_end_f(), vfos[active_vfo].step, hi);
     p = line;
-    p = put_str(p, lo);
-    *p++ = '-';
-    p = put_str(p, hi);
+    p = put_str(p, "HIT ");
+    p = put_u32(p, bandapp_found(), 2u);
     *p = 0;
-    gfx_text_small(0, 34u, line);
+    gfx_text_small_right(127u, 35u, line);
 
-    /* Шкала: засечки найденных станций по высоте SNR и курсор частоты. */
+    /* Шкала: засечки станций по высоте SNR и стрелка текущей частоты
+     * под шкалой остриём вверх (как указатель в rt880-fw). */
     gfx_hline(0, 49u, GFX_WIDTH, 1u);
     for (uint16_t i = 0; i < bandapp_found(); i++) {
         const BandMark *m = bandapp_at(i);
@@ -703,7 +707,20 @@ static void draw_band(void)
     }
     uint8_t cx = band_scale_x(bandapp_freq(), bandapp_start_f(),
                               bandapp_end_f());
-    gfx_invert_rect(cx, 42u, 1u, 8u);
+    for (uint8_t k = 0; k < 5u; k++) {
+        int16_t x0 = (int16_t)cx - (int16_t)k;
+        int16_t x1 = (int16_t)cx + (int16_t)k;
+        if (x0 < 0) {
+            x0 = 0;
+        }
+        if (x1 > (int16_t)GFX_WIDTH - 1) {
+            x1 = (int16_t)GFX_WIDTH - 1;
+        }
+        if (x1 >= x0) {
+            gfx_fill_rect((uint8_t)x0, (uint8_t)(51u + k),
+                          (uint8_t)(x1 - x0 + 1), 1u, 1u);
+        }
+    }
 }
 
 static void draw_fc(void)
@@ -711,28 +728,38 @@ static void draw_fc(void)
     char line[24];
     char *p;
     uint32_t f = fc_freq();
+    const char *state = fc_state() == FC_HOLD ? "HOLD" : "SCAN";
+    uint8_t w;
 
     gfx_clear();
     draw_status_bar();
 
-    p = line;
-    p = put_str(p, "FC ");
-    p = put_str(p, fc_band_name());
-    p = put_str(p, fc_state() == FC_HOLD ? " HOLD" : " SCAN");
-    *p = 0;
-    gfx_text_small(0, 8u, line);
-
-    if (f) {
-        draw_freq(13u, f, vfos[active_vfo].step, true);
-    } else {
-        gfx_text2_right(VFO_FREQ_RIGHT, 13u, "---");
+    /* Бейдж и шаг — как в сканере BK и BAND. */
+    gfx_text_small_inv(1u, VFO_BLOCK1_Y, state);
+    if (fc_state() == FC_HOLD) {
+        gfx_text_small((uint8_t)(gfx_text_small_width(state) + 3u),
+                       VFO_BLOCK1_Y, "RX");
     }
 
+    p = put_step(line, vfos[active_vfo].step);
+    *p = 0;
+    gfx_text_small(0, (uint8_t)(VFO_BLOCK1_Y + VFO_STEP_DY), line);
+
+    if (f) {
+        draw_freq(VFO_BLOCK1_Y, f, vfos[active_vfo].step, true);
+    } else {
+        gfx_text2_right(VFO_FREQ_RIGHT, VFO_BLOCK1_Y, "---");
+    }
+
+    /* RSSI слева, рабочая полоса — по центру, полоса-индикатор ниже. */
     p = line;
     p = put_str(p, "RSSI ");
     p = put_u32(p, fc_rssi(), 3u);
     *p = 0;
     gfx_text_small(0, 28u, line);
+
+    w = gfx_text_small_width(fc_band_name());
+    gfx_text_small((uint8_t)(64u - w / 2u), 28u, fc_band_name());
 
     gfx_fill_rect(0, 34, 128u, 8u, 0u);
     gfx_bar(0, 35, 127u, 6u, fc_rssi(), 255u);

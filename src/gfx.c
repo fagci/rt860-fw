@@ -1,4 +1,5 @@
 #include "gfx.h"
+#include "font_dig14.h"
 #include "font_tomthumb.h"
 #include "lcd.h"
 
@@ -153,13 +154,74 @@ static void draw_char(uint8_t x, uint8_t y, char c, uint8_t scale,
     }
 }
 
+static const Dig14Glyph *glyph_big_of(char c)
+{
+    if (c < (char)DIG14_FIRST || c > (char)DIG14_LAST) {
+        return 0;
+    }
+    return &DIG14_GLYPHS[(uint8_t)c - DIG14_FIRST];
+}
+
+static uint8_t big_advance(char c)
+{
+    const Dig14Glyph *g = glyph_big_of(c);
+    if (g) {
+        return g->x_advance;
+    }
+    if (c == '-' || c == '_') {
+        return 11u;
+    }
+    return 12u;
+}
+
+/* Крупный символ: dig_14 как в k1-fw. y — верхняя строка цифр,
+ * базовая линия на 13 строк ниже (yOffset цифр = -13). */
+static void draw_big_char(uint8_t x, uint8_t y, char c)
+{
+    const Dig14Glyph *g = glyph_big_of(c);
+
+    if (!g) {
+        if (c == '_') {
+            gfx_fill_rect(x, (uint8_t)(y + 12u), 10u, 2u, 1u);
+        } else if (c == '-') {
+            gfx_fill_rect(x, (uint8_t)(y + 6u), 10u, 2u, 1u);
+        } else {
+            draw_char(x, y, c, 2u, 1u);
+        }
+        return;
+    }
+
+    const uint8_t *b = &DIG14_BITMAP[g->bitmap_offset];
+    uint8_t bits = 0u;
+    uint8_t bit = 0u;
+    int16_t base = (int16_t)y + 13;
+    for (uint8_t yy = 0; yy < g->height; yy++) {
+        for (uint8_t xx = 0; xx < g->width; xx++, bits <<= 1) {
+            if (!(bit++ & 7u)) {
+                bits = *b++;
+            }
+            if (bits & 0x80u) {
+                gfx_pixel((uint8_t)(x + g->x_offset + xx),
+                          (uint8_t)(base + g->y_offset + yy), 1u);
+            }
+        }
+    }
+}
+
 static uint8_t text_width(const char *text, uint8_t scale)
 {
-    uint8_t n = 0u;
-    while (text[n]) {
-        n++;
+    uint16_t w = 0u;
+    if (scale == 1u) {
+        uint8_t n = 0u;
+        while (text[n]) {
+            n++;
+        }
+        return (uint8_t)(n * 6u);
     }
-    return (uint8_t)(n * 6u * scale);
+    while (*text) {
+        w += big_advance(*text++);
+    }
+    return (uint8_t)w;
 }
 
 void gfx_text(uint8_t x, uint8_t y, const char *text)
@@ -179,8 +241,9 @@ void gfx_text_right(uint8_t x_right, uint8_t y, const char *text)
 void gfx_text2(uint8_t x, uint8_t y, const char *text)
 {
     while (*text) {
-        draw_char(x, y, *text++, 2u, 1u);
-        x = (uint8_t)(x + 12u);
+        char c = *text++;
+        draw_big_char(x, y, c);
+        x = (uint8_t)(x + big_advance(c));
     }
 }
 
