@@ -8,6 +8,7 @@
 #include "hal.h"
 #include "keys.h"
 #include "lcd.h"
+#include "led.h"
 #include "loot.h"
 #include "radio.h"
 #include "scan.h"
@@ -93,7 +94,8 @@ static void draw_smeter(uint8_t y)
 {
     gfx_fill_rect(0, y, GFX_WIDTH, 8u, 0u);
 
-    if (vfos[active_vfo].radio != DEV_BK || !radio_rssi_valid()) {
+    if (radio_tx_active() || vfos[active_vfo].radio != DEV_BK ||
+        !radio_rssi_valid()) {
         return;
     }
 
@@ -509,7 +511,10 @@ static void draw_vfo_block(uint8_t y, Vfo *v, bool active, bool editing,
 
     if (active) {
         gfx_text_small_inv(1u, y, label);
-        if (radio_squelch_open()) {
+        if (radio_tx_active()) {
+            gfx_text_small((uint8_t)(gfx_text_small_width(label) + 3u),
+                           y, radio_tx_power_low() ? "TX LO" : "TX HI");
+        } else if (radio_squelch_open()) {
             gfx_text_small((uint8_t)(gfx_text_small_width(label) + 3u),
                            y, "RX");
         }
@@ -1091,9 +1096,9 @@ static void handle_vfo_key(const KeyEvent *ev)
     }
 
     if (k <= 9u) {
-        /* 0/4/5 с удержанием запускают приложения: короткое нажатие
-         * вводит цифру только после отпускания. */
-        if (k == 0u || k == 4u || k == 5u) {
+        /* 0/4/5/9 с удержанием запускают приложения/меняют мощность:
+         * короткое нажатие вводит цифру только после отпускания. */
+        if (k == 0u || k == 4u || k == 5u || k == 9u) {
             s_deferred_digit = k;
             return;
         }
@@ -1115,8 +1120,8 @@ static void handle_vfo_key(const KeyEvent *ev)
             scan_capture();
         } else if (fc_active()) {
             fc_stop(true);
-        } else {
-            radio_apply();
+        } else if (!radio_tx(true)) {
+            set_msg("TX: BK FM ONLY");
         }
         return;
     }
@@ -1147,6 +1152,13 @@ static void handle_vfo_key(const KeyEvent *ev)
         if (!scan_start()) {
             set_msg("BK ONLY");
         }
+        return;
+    }
+
+    if (ev->held == 9u) { /* длинное 9: мощность TX HI/LO */
+        s_deferred_digit = 0u;
+        radio_tx_power_toggle();
+        set_msg(radio_tx_power_low() ? "TX PWR LO" : "TX PWR HI");
         return;
     }
 
@@ -1183,14 +1195,6 @@ static void handle_vfo_key(const KeyEvent *ev)
         set_msg("CONN");
         return;
     }
-    if (ev->held == KEY_PTT) { /* PTT long: в loot */
-        if (!scan_active() && !fc_active()) {
-            loot_manual_add();
-            set_msg("LOOT ADDED");
-        }
-        return;
-    }
-
     if (!ev->released || ev->was_long) {
         return;
     }
@@ -1291,6 +1295,7 @@ int main(void)
     char *p;
 
     board_pins();
+    led_init();
     hal_init();
     lcd_init();
     gfx_invalidate();
@@ -1334,6 +1339,23 @@ int main(void)
 
     for (;;) {
         KeyEvent ev = keys_poll();
+
+        /* Передача: живёт, пока держат PTT; TOT — 60 с. Остальные клавиши
+         * на время TX глушим. */
+        if (radio_tx_active()) {
+            if (keys_current() != KEY_PTT) {
+                radio_tx(false);
+            } else if (radio_tx_tot()) {
+                radio_tx(false);
+                set_msg("TOT");
+            }
+            ev.pressed = KEY_NONE;
+            ev.released = KEY_NONE;
+            ev.held = KEY_NONE;
+            ev.repeat = KEY_NONE;
+            last_draw = 0u;
+        }
+        led_red(radio_tx_active());
 
         if (cmd_poll()) {
             last_draw = 0u;

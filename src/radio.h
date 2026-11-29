@@ -54,3 +54,8 @@ void radio_next_receiver(void);
 bool radio_manual_receiver(void);
 const Band *radio_band(void);
 void radio_set_freq_only(uint32_t f10);
+bool radio_tx(bool on);
+bool radio_tx_active(void);
+bool radio_tx_tot(void);
+void radio_tx_power_toggle(void);
+bool radio_tx_power_low(void);

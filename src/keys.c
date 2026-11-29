@@ -33,6 +33,15 @@ static void adc_init(void)
     ADC_CR2 = (7u << 17);
     ADC_SMPR3 = 0x3FFFFFFFu;
     ADC_SQR1 = 0u;
+    delay_ms(1);
+
+    ADC_CR2 |= PIN(2);
+    for (uint32_t i = 0; i < 20000u; i++) {
+        if (!(ADC_CR2 & PIN(2))) {
+            break;
+        }
+    }
+
     ADC_CR2 = (7u << 17) | PIN(0);
     delay_ms(1);
 }

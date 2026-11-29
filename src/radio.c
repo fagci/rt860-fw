@@ -1,8 +1,10 @@
 #include "bands.h"
 #include "bk4819.h"
 #include "hal.h"
+#include "led.h"
 #include "radio.h"
 #include "si4732.h"
+#include "w25q.h"
 
 #define ANT_SPLIT_VHF_UHF 28000000u /* 280 MHz, 10 Hz units */
 #define FM_LOW  6400000u            /* 64 MHz */
@@ -24,6 +26,9 @@ static bool s_sql_forced;
 static uint8_t s_rssi_pct;
 static int16_t s_rssi_dbm;
 static bool s_rssi_valid;
+static bool s_tx;
+static bool s_tx_low;
+static uint32_t s_tx_start;
 
 static SiMode si_mode_of(uint8_t mod)
 {
@@ -92,16 +97,22 @@ static void apply_rf(uint32_t f10)
     bk_select_conn(conn_bits());
 }
 
+static void set_audio_pin(bool on)
+{
+    if (on) {
+        gpio_set(GPIOA, AUDIO_PIN);
+    } else {
+        gpio_clr(GPIOA, AUDIO_PIN);
+    }
+    led_green(on);
+}
+
 static void apply_audio_pin(void)
 {
     if (vfos[active_vfo].radio == DEV_SI) {
         si_set_volume(s_audio ? 63u : 0u);
     }
-    if (s_audio) {
-        gpio_set(GPIOA, AUDIO_PIN);
-    } else {
-        gpio_clr(GPIOA, AUDIO_PIN);
-    }
+    set_audio_pin(s_audio);
 }
 
 static void select_band_for_freq(Vfo *v)
@@ -113,6 +124,145 @@ static void select_band_for_freq(Vfo *v)
         v->mod = b->mod;
         v->step = b->step;
     }
+}
+
+/* ─── Передача ──────────────────────────────────────────────────── */
+
+#define TX_TOT_MS 60000u
+
+/* Заводская TX-калибровка W25Q: general 0x20 Б (маркер 9A 00, резерв на
+ * 0x1000), затем 15 записей диапазонов по 0x70. Окна частот — как
+ * TX_CAL_WINDOWS в rt880-fw (stock selector 0x08012A30); layout записей
+ * в дампе RT-860 совпадает: devWide @3, devNarrow @10, high[16] @16,
+ * low[16] @32. */
+typedef struct {
+    uint32_t lo;
+    uint32_t hi;
+    uint32_t origin;
+    uint8_t band;
+} TxCalWindow;
+
+static const TxCalWindow TX_CAL_WINDOWS[] = {
+    { 13600000u, 17400000u, 13500000u, 0u }, { 40000000u, 48000000u, 40000000u, 1u },
+    { 1800000u, 6400000u, 1500000u, 2u },    { 6400000u, 13600000u, 6000000u, 3u },
+    { 17400000u, 24000000u, 17000000u, 4u }, { 24000000u, 32000000u, 24000000u, 5u },
+    { 32000000u, 40000000u, 32000000u, 6u }, { 48000000u, 56000000u, 48000000u, 7u },
+    { 56000000u, 66000000u, 56000000u, 8u }, { 84000000u, 92000000u, 84000000u, 9u },
+    { 92000000u, 100000000u, 92000000u, 10u }, { 100000000u, 108000000u, 100000000u, 11u },
+    { 108000000u, 116000000u, 108000000u, 12u },
+    { 116000000u, 124000000u, 116000000u, 13u },
+    { 124000000u, 130000000u, 124000000u, 13u },
+};
+
+/* Девиация и код мощности по умолчанию — из дампа w25q_stock.bin
+ * (devWide 0x34E2, high 0x37), если калибровка не читается. */
+#define TX_DEV_DEFAULT   0x34E2u
+#define TX_POWER_DEFAULT 0x37u
+
+static bool tx_cal_select(uint32_t f10, uint8_t *band, uint8_t *point)
+{
+    for (uint8_t i = 0u; i < (uint8_t)(sizeof(TX_CAL_WINDOWS) /
+                                       sizeof(TX_CAL_WINDOWS[0])); i++) {
+        const TxCalWindow *w = &TX_CAL_WINDOWS[i];
+        if (f10 < w->lo || f10 > w->hi) {
+            continue;
+        }
+        uint32_t p = (f10 - w->origin) / 500000u;
+        *band = w->band;
+        *point = (uint8_t)(p > 15u ? 15u : p);
+        return true;
+    }
+    return false;
+}
+
+static void tx_read_cal(uint32_t f10, uint16_t *dev, uint8_t *power)
+{
+    *dev = TX_DEV_DEFAULT;
+    *power = TX_POWER_DEFAULT;
+    if (!w25q_present()) {
+        return;
+    }
+    uint8_t general[0x20];
+    uint32_t base = 0u;
+    w25q_read(base, general, sizeof(general));
+    if (general[0] != 0x9Au || general[1] != 0x00u) {
+        base = 0x1000u;
+        w25q_read(base, general, sizeof(general));
+        if (general[0] != 0x9Au || general[1] != 0x00u) {
+            return;
+        }
+    }
+    uint8_t band;
+    uint8_t point;
+    if (!tx_cal_select(f10, &band, &point)) {
+        return;
+    }
+    uint8_t rec[0x70];
+    w25q_read(base + 0x20u + (uint32_t)band * 0x70u, rec, sizeof(rec));
+    *dev = (uint16_t)(rec[3] | ((uint16_t)rec[4] << 8));
+    /* high[16] @16, low[16] @32: переключаемся между ними по длинному 9. */
+    uint8_t hi = rec[16u + point];
+    uint8_t lo = rec[32u + point];
+    *power = s_tx_low ? lo : hi;
+    if (*power == 0u) {
+        *power = hi ? hi : TX_POWER_DEFAULT;
+    }
+}
+
+/* PTT: передача только с BK4819 и только в FM (как rt880-fw). */
+bool radio_tx(bool on)
+{
+    if (!on) {
+        if (!s_tx) {
+            return true;
+        }
+        s_tx = false;
+        led_red(false);
+        bk_tx_off();
+        radio_apply();
+        radio_update();
+        return true;
+    }
+    if (s_tx) {
+        return true;
+    }
+    Vfo *v = &vfos[active_vfo];
+    if (v->radio != DEV_BK || v->mod != MOD_FM) {
+        return false;
+    }
+    uint16_t dev;
+    uint8_t power;
+    tx_read_cal(v->f10, &dev, &power);
+
+    s_tx = true;
+    s_tx_start = millis();
+    set_audio_pin(false); /* динамик и зелёный LED гасим, s_audio не трогаем */
+    /* Передаём в тот же разъём, что слушаем: A1 — 0x20, A2 — 0x04. */
+    uint16_t conn = s_conn_mode ? BK_CONN_B : BK_CONN_A;
+    bk_tune(v->f10);
+    bk_tx_on(conn, power, dev);
+    led_red(true);
+    return true;
+}
+
+bool radio_tx_active(void)
+{
+    return s_tx;
+}
+
+bool radio_tx_tot(void)
+{
+    return s_tx && (uint32_t)(millis() - s_tx_start) >= TX_TOT_MS;
+}
+
+void radio_tx_power_toggle(void)
+{
+    s_tx_low = !s_tx_low;
+}
+
+bool radio_tx_power_low(void)
+{
+    return s_tx_low;
 }
 
 void radio_init(void)
@@ -128,6 +278,7 @@ void radio_init(void)
     s_ant_mode = 0u;
     s_conn_mode = 0u;
     s_audio = true;
+    s_tx_low = true; /* TX по умолчанию — LOW */
     s_rssi_pct = 0u;
 }
 
@@ -335,16 +486,15 @@ uint8_t radio_rssi_percent(void)
 
 void radio_update(void)
 {
+    if (s_tx) {
+        return; /* RSSI/шумодав во время передачи не трогаем */
+    }
     (void)radio_rssi();
     if (!s_audio) {
         return;
     }
     /* У SI4732 шумодава нет — звук всегда открыт (как в rt880-fw). */
-    if (vfos[active_vfo].radio == DEV_SI || radio_squelch_open()) {
-        gpio_set(GPIOA, AUDIO_PIN);
-    } else {
-        gpio_clr(GPIOA, AUDIO_PIN);
-    }
+    set_audio_pin(vfos[active_vfo].radio == DEV_SI || radio_squelch_open());
 }
 
 void radio_audio(bool on)
@@ -355,11 +505,7 @@ void radio_audio(bool on)
 
 void radio_force_audio(bool on)
 {
-    if (on) {
-        gpio_set(GPIOA, AUDIO_PIN);
-    } else {
-        gpio_clr(GPIOA, AUDIO_PIN);
-    }
+    set_audio_pin(on);
 }
 
 bool radio_squelch_open(void)

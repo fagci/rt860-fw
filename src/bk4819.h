@@ -31,6 +31,9 @@ void bk_select_filter(uint16_t bits);
 void bk_select_conn(uint16_t bits);
 uint16_t bk_filter(void);
 
+void bk_tx_on(uint16_t conn, uint8_t power, uint16_t dev);
+void bk_tx_off(void);
+
 void bk_fc_start(uint8_t time_code, uint16_t threshold);
 void bk_fc_stop(void);
 bool bk_fc_result(uint32_t *f10);

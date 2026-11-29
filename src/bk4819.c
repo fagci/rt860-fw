@@ -294,6 +294,42 @@ void bk_set_am(void)
                              (1u << 3) | (1u << 2));
 }
 
+/* Вход в TX: последовательность стока RT-860 (0x080039D4 + EnterTxMode
+ * 0x08003988, 1:1 как BK4819_EnableTX в rt890) и Radio_TxStart из rt880-fw.
+ * Частота должна быть уже записана (bk_tune). conn — биты разъёма REG33
+ * (0x20 — A1/основной, 0x04 — A2/средний), power — 6-битный код мощности,
+ * dev — девиация REG40 из калибровки W25Q. */
+void bk_tx_on(uint16_t conn, uint8_t power, uint16_t dev)
+{
+    /* Фильтры снять, разъём выставить — как сток. Кэш REG33 инвалидируем,
+     * чтобы bk_write_rf после TX восстановил RX-биты. */
+    s_rf_written = 0xFFFFu;
+    bk_write_reg(REG_33, (uint16_t)(BK_RX_ENABLE | (conn & (BK_CONN_A | BK_CONN_B))));
+    bk_set_af(AF_FM);
+    /* AFC выключен на время TX (сток 0x08003908(1)). */
+    bk_set_reg_bits(0x73, (1u << 4), (1u << 4));
+    /* VCO option 0 как rt880-fw; REG40 — девиация (сток 0x080030DC). */
+    bk_write_reg(0x51, 0x0000u);
+    bk_write_reg(0x71, 0x68DCu);
+    bk_set_reg_bits(0x31, 0x0002u, 0u);
+    bk_write_reg(0x40, dev);
+    bk_write_reg(0x37, 0x1D0Fu);
+    delay_ms(10);
+    bk_write_reg(0x52, 0x028Fu);
+    bk_write_reg(REG_30, REG30_CAL);
+    bk_write_reg(REG_30, 0xC1FEu); /* TX DSP + MIC ADC */
+    /* Мощность последней, как txPowerRegister стока (0x08003658). */
+    bk_write_reg(0x36, (uint16_t)(((uint16_t)(power & 0x3Fu) << 10) |
+                                  0x007Fu | (power ? 0x0080u : 0u)));
+}
+
+void bk_tx_off(void)
+{
+    bk_write_reg(0x36, 0x0000u);
+    bk_write_reg(REG_30, 0x0000u);
+    /* RX восстанавливает radio_apply(): фильтры, FM, частота, звук. */
+}
+
 uint16_t bk_rssi(void)
 {
     return bk_read_reg(REG_67) & 0x1FFu;
