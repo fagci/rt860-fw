@@ -1,6 +1,7 @@
 #include "cmd.h"
 
 #include "battery.h"
+#include "channels.h"
 #include "hal.h"
 #include "keys.h"
 #include "memdump.h"
@@ -143,9 +144,54 @@ static void cmd_batt(void)
     uart_puts(battery_valid() ? " OK\n" : " BAD\n");
 }
 
+static void cmd_ch(void)
+{
+    uart_puts("RTCH AREA=");
+    uart_puts(chan_area_name());
+    uart_puts(" ZONE=");
+    uart_puts(chan_zone_name());
+    uart_puts(" N=");
+    uart_dec(chan_count());
+    uart_puts("\n");
+
+    uint16_t n = chan_count();
+    if (n > 64u) {
+        n = 64u;
+    }
+    for (uint16_t i = 0u; i < n; i++) {
+        Channel ch;
+        if (!chan_get(i, &ch)) {
+            continue;
+        }
+        uart_puts("RTCH ");
+        uart_dec(i);
+        uart_puts(" SLOT=");
+        uart_dec(ch.slot);
+        uart_puts(" F=");
+        uart_dec(ch.f10 / 100000u);
+        uart_putc('.');
+        uint32_t frac = ch.f10 % 100000u;
+        for (uint32_t div = 10000u; div; div /= 10u) {
+            uart_putc((char)('0' + (frac / div) % 10u));
+        }
+        uart_puts(" TONE=");
+        uart_hex8((uint8_t)(ch.tone_rx >> 8));
+        uart_hex8((uint8_t)ch.tone_rx);
+        uart_puts(" FLAGS=");
+        uart_hex8(ch.flags);
+        uart_puts(" NAME=");
+        if (ch.name[0]) {
+            uart_puts(ch.name);
+        } else {
+            uart_putc('-');
+        }
+        uart_puts("\n");
+    }
+}
+
 static void cmd_help(void)
 {
-    uart_puts("RTPING RTHELP RTID RTTEST RTPTT RTBATT RTUART RTDUMP RTBOOT RTRESET\n");
+    uart_puts("RTPING RTHELP RTID RTTEST RTPTT RTBATT RTCH RTUART RTDUMP RTBOOT RTRESET\n");
 }
 
 static void cmd_boot(void)
@@ -200,6 +246,8 @@ static bool execute(void)
         cmd_ptt();
     } else if (line_is("RTBATT")) {
         cmd_batt();
+    } else if (line_is("RTCH")) {
+        cmd_ch();
     } else if (line_is("RTUART")) {
         cmd_uart();
     } else if (line_is("RTPING")) {

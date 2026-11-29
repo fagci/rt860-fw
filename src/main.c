@@ -2,6 +2,7 @@
 #include "bandapp.h"
 #include "battery.h"
 #include "bk4819.h"
+#include "channels.h"
 #include "cmd.h"
 #include "fc.h"
 #include "gfx.h"
@@ -20,6 +21,7 @@
 
 #define SCREEN_VFO  0u
 #define SCREEN_LOOT 1u
+#define SCREEN_CH   2u
 
 #define MHZ_UNITS 100000u
 
@@ -36,6 +38,9 @@ static uint8_t s_loot_top;
 static uint8_t s_loot_sort;
 static bool s_loot_rev;
 static Vfo s_loot_saved;
+static uint16_t s_ch_sel;
+static uint16_t s_ch_top;
+static Vfo s_ch_saved;
 static char s_msg[18];
 static uint32_t s_msg_until;
 static bool s_msg_shown;
@@ -325,6 +330,152 @@ static void open_loot(void)
     loot_tune_sel();
 }
 
+/* ─── Каналы (стоковый банк W25Q) ────────────────────────────────── */
+
+static void ch_tune_sel(void)
+{
+    if (chan_count()) {
+        chan_apply(s_ch_sel);
+    }
+}
+
+/* Включить канальный режим VFO на выбранной записи списка. */
+static bool vfo_channel_apply(uint16_t index)
+{
+    uint16_t count = chan_count();
+
+    if (!count) {
+        return false;
+    }
+    if (index >= count) {
+        index = 0u;
+    }
+    if (!chan_apply(index)) {
+        return false;
+    }
+    Vfo *v = &vfos[active_vfo];
+    v->chan_mode = 1u;
+    v->chan_index = index;
+    return true;
+}
+
+/* Долгое 3: MR (канал) <-> обычный VFO. */
+static void vfo_channel_toggle(void)
+{
+    Vfo *v = &vfos[active_vfo];
+
+    if (v->chan_mode) {
+        v->chan_mode = 0u;
+        set_msg("VFO");
+        return;
+    }
+    if (!vfo_channel_apply(v->chan_index)) {
+        set_msg("NO CHANNELS");
+        return;
+    }
+    set_msg("MR");
+}
+
+static bool vfo_channel_step(int8_t dir)
+{
+    Vfo *v = &vfos[active_vfo];
+    uint16_t count = chan_count();
+    uint16_t index = v->chan_index;
+
+    if (!v->chan_mode || !count) {
+        return false;
+    }
+    if (dir < 0) {
+        index = index ? (uint16_t)(index - 1u) : (uint16_t)(count - 1u);
+    } else {
+        index = (index + 1u < count) ? (uint16_t)(index + 1u) : 0u;
+    }
+    return vfo_channel_apply(index);
+}
+
+/* Строка под бейджем VFO: имя канала или CH-NNN стокового слота. */
+static const char *vfo_channel_text(const Vfo *v, char *buf)
+{
+    Channel ch;
+
+    if (!v->chan_mode || !chan_get(v->chan_index, &ch)) {
+        return NULL;
+    }
+    if (ch.name[0]) {
+        uint8_t n = 0u;
+        while (ch.name[n] && n < 8u) {
+            buf[n] = ch.name[n];
+            n++;
+        }
+        buf[n] = 0;
+    } else {
+        char *p = buf;
+        p = put_str(p, "CH-");
+        p = put_u32(p, (uint32_t)ch.slot + 1u, 3u);
+        *p = 0;
+    }
+    return buf;
+}
+
+static void ch_exit(bool keep)
+{
+    if (keep) {
+        if (!vfo_channel_apply(s_ch_sel)) {
+            ch_tune_sel();
+        }
+    } else {
+        vfos[active_vfo] = s_ch_saved;
+        radio_apply();
+    }
+    s_screen = SCREEN_VFO;
+}
+
+static void ch_move(int8_t dir)
+{
+    uint16_t count = chan_count();
+    if (!count) {
+        return;
+    }
+    if (dir < 0) {
+        s_ch_sel = s_ch_sel ? (uint16_t)(s_ch_sel - 1u)
+                            : (uint16_t)(count - 1u);
+    } else {
+        s_ch_sel = (s_ch_sel + 1u < count) ? (uint16_t)(s_ch_sel + 1u) : 0u;
+    }
+    ch_tune_sel();
+}
+
+static void open_channels(void)
+{
+    stop_modes();
+    if (!chan_count()) {
+        set_msg("NO CHANNELS");
+        return;
+    }
+    s_ch_saved = vfos[active_vfo];
+    s_screen = SCREEN_CH;
+    s_ch_sel = 0u;
+    s_ch_top = 0u;
+    ch_tune_sel();
+}
+
+static void ch_switch_area(int8_t dir)
+{
+    uint8_t old = chan_area();
+    uint8_t next = (uint8_t)((old + (dir < 0 ? CH_AREA_COUNT - 1u : 1u)) %
+                             CH_AREA_COUNT);
+
+    if (!chan_area_set(next)) {
+        (void)chan_area_set(old);
+        set_msg("NO CHANNELS");
+        return;
+    }
+    s_ch_sel = 0u;
+    s_ch_top = 0u;
+    ch_tune_sel();
+    set_msg(chan_area() == CH_AREA_B ? "AREA B" : "AREA A");
+}
+
 /* ─── Ввод частоты (стиль NumVal из rt880-fw) ────────────────────── */
 
 #define EDIT_VFO 0u
@@ -605,25 +756,32 @@ static void draw_vfo_block(uint8_t y, Vfo *v, bool active, bool editing,
                            const char *label)
 {
     char line[24];
+    char name[10];
     char *p;
+    const char *chtext = vfo_channel_text(v, name);
 
     if (active) {
         gfx_text_small_inv(1u, y, label);
+        uint8_t tag_x = (uint8_t)(gfx_text_small_width(label) + 3u);
         if (radio_tx_active()) {
-            gfx_text_small((uint8_t)(gfx_text_small_width(label) + 3u),
-                           y, radio_tx_power_low() ? "TX LO" : "TX HI");
+            gfx_text_small(tag_x, y, radio_tx_power_low() ? "TX LO" : "TX HI");
+        } else if (v->chan_mode) {
+            gfx_text_small(tag_x, y, "MR");
         } else if (radio_squelch_open()) {
-            gfx_text_small((uint8_t)(gfx_text_small_width(label) + 3u),
-                           y, "RX");
+            gfx_text_small(tag_x, y, "RX");
         }
     }
     /* +2: пустой столбец x=127 и правый просвет шрифта — прижимаем
      * вид модуляции к краю экрана. */
     gfx_text_small_right(128u, y, mod_name(v->mod));
 
-    p = put_step(line, v->step);
-    *p = 0;
-    gfx_text_small(0, (uint8_t)(y + VFO_STEP_DY), line);
+    if (chtext) {
+        gfx_text_small(0, (uint8_t)(y + VFO_STEP_DY), chtext);
+    } else {
+        p = put_step(line, v->step);
+        *p = 0;
+        gfx_text_small(0, (uint8_t)(y + VFO_STEP_DY), line);
+    }
 
     if (editing) {
         char ibuf[16];
@@ -962,12 +1120,105 @@ static void draw_loot(void)
     }
 }
 
+static void draw_ch(void)
+{
+    char line[24];
+    char fbuf[12];
+    char name[9];
+    char *p;
+    uint16_t count = chan_count();
+
+    gfx_clear();
+    draw_status_bar();
+
+    if (!count) {
+        gfx_text_small(0, 18u, "NO CHANNELS");
+        return;
+    }
+    if (s_ch_sel >= count) {
+        s_ch_sel = (uint16_t)(count - 1u);
+    }
+    if (s_ch_sel < s_ch_top) {
+        s_ch_top = s_ch_sel;
+    } else if (s_ch_sel > s_ch_top + 2u) {
+        s_ch_top = (uint16_t)(s_ch_sel - 2u);
+    }
+    if (s_ch_top + 3u > count) {
+        s_ch_top = count > 3u ? (uint16_t)(count - 3u) : 0u;
+    }
+
+    p = line;
+    p = put_str(p, "CH ");
+    p = put_u32(p, (uint32_t)s_ch_sel + 1u, 1u);
+    *p++ = '/';
+    p = put_u32(p, count, 1u);
+    *p++ = ' ';
+    p = put_str(p, chan_area_name());
+    *p = 0;
+    gfx_text_small(0, 10u, line);
+    const char *right = chan_zone_name();
+    if (s_msg[0] && (int32_t)(s_msg_until - millis()) > 0) {
+        right = s_msg;
+    }
+    gfx_text_small_right(127u, 10u, right);
+
+    Channel sel;
+    if (chan_get(s_ch_sel, &sel)) {
+        draw_freq(18u, sel.f10, 100u, true);
+    }
+
+    for (uint8_t row = 0; row < 3u; row++) {
+        uint16_t idx = (uint16_t)(s_ch_top + row);
+        Channel ch;
+        uint8_t digits = (idx + 1u >= 100u) ? ((idx + 1u >= 1000u) ? 4u : 3u)
+                                            : 2u;
+        uint8_t name_w = (uint8_t)(8u - (digits - 2u));
+
+        if (idx >= count || !chan_get(idx, &ch)) {
+            break;
+        }
+        if (ch.name[0]) {
+            uint8_t n = 0u;
+            while (ch.name[n] && n < name_w) {
+                name[n] = ch.name[n];
+                n++;
+            }
+            while (n < name_w) {
+                name[n++] = ' ';
+            }
+            name[n] = 0;
+        } else {
+            p = name;
+            p = put_str(p, "CH-");
+            p = put_u32(p, (uint32_t)ch.slot + 1u, 3u);
+            while ((p - name) < name_w) {
+                *p++ = ' ';
+            }
+            *p = 0;
+        }
+
+        p = line;
+        *p++ = idx == s_ch_sel ? '>' : ' ';
+        *p++ = ' ';
+        p = put_u32(p, (uint32_t)idx + 1u, 2u);
+        *p++ = ' ';
+        p = put_str(p, name);
+        *p++ = ' ';
+        fmt_mhz(ch.f10, 100u, fbuf);
+        p = put_str(p, fbuf);
+        *p = 0;
+        draw_status_line((uint8_t)(37u + row * 8u), line);
+    }
+}
+
 static void draw_ui(void)
 {
     if (s_edit) {
         draw_edit();
     } else if (s_screen == SCREEN_LOOT) {
         draw_loot();
+    } else if (s_screen == SCREEN_CH) {
+        draw_ch();
     } else if (bandapp_active()) {
         draw_band();
     } else if (fc_active()) {
@@ -1095,6 +1346,42 @@ static void handle_loot_key(const KeyEvent *ev)
     case 16u: /* ALARM — выход с восстановлением VFO */
     case 15u: /* HASH */
         loot_exit(false);
+        break;
+    default:
+        break;
+    }
+}
+
+static void handle_ch_key(const KeyEvent *ev)
+{
+    uint16_t count = chan_count();
+
+    if (ev->held == 17u || ev->held == 10u) { /* долгие SIDE — Area A/B */
+        ch_switch_area(ev->held == 10u ? +1 : -1);
+        return;
+    }
+
+    if (count && (ev->pressed == 11u || ev->repeat == 11u)) {
+        ch_move(-1);
+        return;
+    }
+    if (count && (ev->pressed == 13u || ev->repeat == 13u)) {
+        ch_move(+1);
+        return;
+    }
+
+    if (!ev->released || ev->was_long) {
+        return;
+    }
+
+    switch (ev->released) {
+    case 12u: /* MENU — канал в VFO */
+    case KEY_PTT:
+        ch_exit(true);
+        break;
+    case 15u: /* HASH — выход без изменений */
+    case 16u: /* ALARM */
+        ch_exit(false);
         break;
     default:
         break;
@@ -1250,19 +1537,23 @@ static void handle_vfo_key(const KeyEvent *ev)
 
     if (ev->repeat == 11u || ev->repeat == 13u) {
         stop_modes();
-        radio_step(ev->repeat == 11u ? +1 : -1);
+        int8_t dir = (ev->repeat == 11u) ? +1 : -1;
+        if (!vfo_channel_step(dir)) {
+            radio_step(dir);
+        }
         return;
     }
 
     if (k <= 9u) {
-        /* 0/4/5/9 с удержанием запускают приложения/меняют мощность:
-         * короткое нажатие вводит цифру только после отпускания. */
-        if (k == 0u || k == 4u || k == 5u || k == 9u) {
+        /* 0/3/4/5/7/9 с удержанием запускают приложения/меняют режим или
+         * мощность: короткое нажатие вводит цифру только после отпускания. */
+        if (k == 0u || k == 3u || k == 4u || k == 5u || k == 7u || k == 9u) {
             s_deferred_digit = k;
             return;
         }
         s_deferred_digit = 0u;
         stop_modes();
+        vfos[active_vfo].chan_mode = 0u;
         edit_start(EDIT_VFO);
         edit_add(k);
         return;
@@ -1270,7 +1561,10 @@ static void handle_vfo_key(const KeyEvent *ev)
 
     if (k == 11u || k == 13u) { /* UP/DOWN */
         stop_modes();
-        radio_step(k == 11u ? +1 : -1);
+        int8_t dir = (k == 11u) ? +1 : -1;
+        if (!vfo_channel_step(dir)) {
+            radio_step(dir);
+        }
         return;
     }
 
@@ -1302,6 +1596,13 @@ static void handle_vfo_key(const KeyEvent *ev)
         return;
     }
 
+    if (ev->held == 3u) { /* длинное 3: MR (канальный режим) / VFO */
+        s_deferred_digit = 0u;
+        stop_modes();
+        vfo_channel_toggle();
+        return;
+    }
+
     if (ev->held == 4u) { /* длинное 4: FC */
         s_deferred_digit = 0u;
         if (fc_active()) {
@@ -1319,6 +1620,12 @@ static void handle_vfo_key(const KeyEvent *ev)
         if (!scan_start()) {
             set_msg("BK ONLY");
         }
+        return;
+    }
+
+    if (ev->held == 7u) { /* длинное 7: список каналов */
+        s_deferred_digit = 0u;
+        open_channels();
         return;
     }
 
@@ -1362,6 +1669,7 @@ static void handle_vfo_key(const KeyEvent *ev)
         uint8_t d = s_deferred_digit;
         s_deferred_digit = 0u;
         stop_modes();
+        vfos[active_vfo].chan_mode = 0u;
         edit_start(EDIT_VFO);
         edit_add(d);
         return;
@@ -1463,6 +1771,7 @@ int main(void)
     uart_puts("RT860 ALPHA\n");
     w25q_init();
     battery_init();
+    chan_init();
 
     gfx_clear();
     gfx_text(0, 4, "RT-860 ALPHA");
@@ -1525,7 +1834,9 @@ int main(void)
             if (menu_is_open()) {
                 menu_key(&ev);
             } else if (ev.held == 12u) { /* долгий MENU — меню на любом экране */
-                if (!s_edit) {
+                if (s_screen == SCREEN_CH) {
+                    ch_exit(true);
+                } else if (!s_edit) {
                     stop_modes();
                 }
                 menu_open();
@@ -1533,6 +1844,8 @@ int main(void)
                 handle_edit_key(&ev);
             } else if (s_screen == SCREEN_LOOT) {
                 handle_loot_key(&ev);
+            } else if (s_screen == SCREEN_CH) {
+                handle_ch_key(&ev);
             } else if (bandapp_active()) {
                 handle_band_key(&ev);
             } else if (scan_active()) {
@@ -1569,12 +1882,14 @@ int main(void)
             bool msg_active = s_msg[0] &&
                               (int32_t)(s_msg_until - now) > 0;
             /* На SI в режиме VFO без сообщения экран не меняется сам:
-               не гоняем полную отрисовку каждые 150 мс. */
+               не гоняем полную отрисовку каждые 150 мс. Список каналов
+               тоже статичен — перерисовываем по клавише и сообщению. */
             bool si_idle = !s_edit && s_screen == SCREEN_VFO &&
                            !scan_active() && !bandapp_active() && !fc_active() &&
                            vfos[active_vfo].radio == DEV_SI;
-            bool redraw = last_draw == 0u || !si_idle || msg_active ||
-                          s_msg_shown;
+            bool ch_idle = !s_edit && s_screen == SCREEN_CH;
+            bool redraw = last_draw == 0u || (!si_idle && !ch_idle) ||
+                          msg_active || s_msg_shown;
 
             last_draw = now;
             if (redraw) {

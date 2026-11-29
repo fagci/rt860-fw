@@ -371,6 +371,8 @@ void radio_init(void)
     active_vfo = 0;
     for (uint8_t i = 0; i < 2; i++) {
         vfos[i].manual = 0u;
+        vfos[i].chan_mode = 0u;
+        vfos[i].chan_index = 0u;
         select_band_for_freq(&vfos[i]);
         vfos[i].bw = default_bw(vfos[i].mod);
         vfos[i].radio = pick_device(vfos[i].f10, vfos[i].mod);
@@ -446,6 +448,7 @@ void radio_select_vfo(uint8_t index)
  * той же модуляции сохраняется. */
 void radio_set_mod(uint8_t mod)
 {
+    vfos[active_vfo].chan_mode = 0u;
     set_mod(&vfos[active_vfo], mod);
 }
 
@@ -457,6 +460,7 @@ void radio_set_freq_only(uint32_t f10)
 
 void radio_tune(uint32_t f10, bool apply)
 {
+    vfos[active_vfo].chan_mode = 0u;
     radio_set_freq_only(f10);
     if (apply) {
         radio_apply();
@@ -469,6 +473,7 @@ void radio_scan_tune(uint32_t f10)
 {
     Vfo *v = &vfos[active_vfo];
 
+    v->chan_mode = 0u;
     v->radio = DEV_BK;
     v->manual = 1u;
     v->f10 = f10;
@@ -481,6 +486,7 @@ static void tune_band_index(int index)
     const Band *b = band_at((uint8_t)index);
     Vfo *v = &vfos[active_vfo];
 
+    v->chan_mode = 0u;
     v->band = (uint8_t)index;
     set_mod(v, b->mod);
     v->step = b->step;
@@ -569,6 +575,7 @@ void radio_step(int dir)
     const Band *b = band_at(v->band);
     uint32_t f = v->f10;
 
+    v->chan_mode = 0u;
     if (dir > 0) {
         if (f + v->step > b->end) {
             f = b->start;
@@ -892,6 +899,7 @@ const char *radio_bw_name(void)
 void radio_bw_adjust(int8_t dir)
 {
     Vfo *v = &vfos[active_vfo];
+    v->chan_mode = 0u;
     v->bw = (uint8_t)((v->bw + BK_BW_COUNT +
                        (dir > 0 ? 1u : BK_BW_COUNT - 1u)) % BK_BW_COUNT);
     if (v->radio == DEV_BK) {

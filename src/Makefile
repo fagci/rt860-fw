@@ -12,7 +12,7 @@ LDFLAGS := $(CPU) -T linker.ld -nostdlib -nostartfiles \
 LIBS    := -lgcc
 
 OBJS := startup.o hal.o libc.o lcd.o gfx.o keys.o led.o si4732.o bk4819.o bands.o radio.o \
-        scan.o bandapp.o loot.o fc.o uart.o w25q.o battery.o memdump.o cmd.o settings.o menu.o main.o
+        scan.o bandapp.o loot.o fc.o uart.o w25q.o battery.o memdump.o cmd.o settings.o menu.o channels.o main.o
 
 all: alpha.elf alpha.bin alpha.hex alpha.flash.bin
 

@@ -18,6 +18,8 @@ typedef struct {
     uint32_t step;
     uint8_t radio;  /* фактический приёмник */
     uint8_t manual; /* 1 — выбран вручную, 0 — авто */
+    uint8_t chan_mode;   /* 1 — канальный режим VFO (MR) */
+    uint16_t chan_index; /* индекс канала в текущем списке */
 } Vfo;
 
 extern Vfo vfos[2];
