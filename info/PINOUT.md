@@ -37,7 +37,7 @@ HSI до 24 МГц. Подтверждено маркировкой и дата�
 | 4 | PC15 | 3-wire data bit-bang | вероятно BK4819 SDATA |
 | 6 | PF1 | GPIO out, 0→1 перед FM | **SI4732 RST/enable (active high, проверено)** |
 | 47 | PF5 | GPIO out | управление/скан (?) |
-| 21 | PA5 | GPIO out / PWM, active high | **подсветка LCD (проверено)** |
+| 21 | PA5 | active high | **подсветка LCD (проверено)**; ШИМ убрана (даёт треск SI4732), приложением PA5 не трогается |
 | 22 | PA6 | GPIO out, начально 0 | front-end/PA (?) |
 | 30 | PB11 | GPIO out, импульс reset | **LCD RESET (active low)** |
 | 33 | PB12 | GPIO out | **LCD CS / latch** |

@@ -57,7 +57,40 @@
   предыдущая, длинное 1 — повторный скан), 4 — FC (округление 6.25 кГц,
   SIDE1/2 — полосы), 5 — сканер BK (см. ниже), 9 — мощность TX HI/LO.
   `*` — loot во всех экранах (в VFO длинное `*` — смена VFO). UP/DOWN —
-  автоповтор.
+  автоповтор. SIDE1/2 на SI листают **только SI-диапазоны** (LW/MW/SW/FMBC):
+  с FMBC SIDE1 уходит на LW, SIDE2 — на 10M, без прыжка на 2M/BK; имя
+  диапазона на секунду показывается сообщением. 145.5 МГц — дефолт VFO B,
+  не результат SIDE1.
+- Меню (длинное MENU на любом экране, `src/menu.c`): полноэкранное, по
+  образцу SETTINGS/menu_overlay в rt880-fw, 6 строк без подсказки, имя
+  страницы и `N/M` в статусбаре. Главная: Scan, Radio, Equalizer, Display,
+  Battery, Receiver, Multiwatch, Buttons, Beep, Main app, TX enable,
+  TX power, Lock PTT, Keylock, Active VFO; не поддержанное железом — `N/A`.
+  Scan: Step, SQL open/close, FC time, Listen t/o, Stay time, Skip X_X,
+  Battery save(N/A), Scan mode CO/TO/SE, Auto blacklist, Scanlist,
+  Scan delay. Radio: DTMF(N/A), Filter bound 240/280, SI power off(N/A),
+  STE/Priority(N/A), Mic, Upconv(N/A), TX time, Busy TX, Rep STE(N/A),
+  Deviation. Equalizer: RX/TX 300 Гц/3 кГц через REG 54/55/75 и 44/45/74.
+  Display: Gamma/CH/BL SQL(N/A), Level in VFO, Always RSSI(N/A), S-meter.
+  Battery: type/cal(N/A), style, voltage, level.
+  Receiver: Step, Filter (AUTO/HF/VHF/UHF), Radio (AUTO/SI/BK), Mod,
+  BW (6..26 кГц), SQL (0..10), Gain (AUTO/фикс. индекс BK), AFC (0..8).
+  Multiwatch/Buttons — N/A-заглушки. UP/DOWN — пункт, SIDE1/2 — значение,
+  MENU — вход, HASH — назад, ALARM/STAR/PTT/долгое MENU — закрыть. Из
+  BAND/сканера/FC при открытии режим останавливается, из редактора
+  частоты — нет (обновления приложений на время меню заморожены). Долгое
+  MENU в VFO больше не открывает loot — только `*`.
+- Подсветка LCD: PA5 active high. **ШИМ и яркость из меню убраны**:
+  PA5 приложением не трогается вообще, состояние как у загрузчика.
+  Проверено на живом 2026-11-29: работающая ШИМ (TIM7+DMA1_CH7 в BSRR,
+  `src/backlight.c`) на SI4732 при 100 МГц даёт треск и «открытие/закрытие
+  шумодава», поэтому `backlight.c` оставлен как заготовка, но в Makefile
+  не входит. Добавлены `bk_apply_af_eq_rx/tx`, `bk_set_mic`,
+  `radio_bound/deviation/mic`, SQL open/close (тики по 100 мс),
+  `scan_listen/stay/mode/auto_blacklist/use_lists`, `fc_time`.
+  BW по умолчанию 6 кГц для AM и 10 кГц для FM (как прежние REG43),
+  SQL уровень 2 = прежний порог 15%, AFC/FM = 8, AFC/AM = 0,
+  Gain 0 = AUTO, TOT 60 с, TX enable/Busy TX = On/Off.
 - Сканер alpha (длинное 5) по логике s0v4: границы 400–470 МГц по
   умолчанию, `5` — ввод LO/HI, `1/7` — выдержка 100..10000 мкс,
   `3/9` — шаг (20 Гц..500 кГц), SIDE1/SIDE2 — текущую находку в

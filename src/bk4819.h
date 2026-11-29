@@ -3,6 +3,10 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#define BK_BW_COUNT   10u
+#define BK_GAIN_COUNT 32u
+#define BK_AFC_MAX    8u
+
 /* REG_33 (GPIO out): в стоке RT-860 биты независимы. 0x08/0x10/0x02 —
  * фильтры (HF/VHF/800), 0x20/0x04 — переключатель антенного разъёма. */
 typedef enum {
@@ -24,6 +28,15 @@ bool bk_tune(uint32_t f10);
 bool bk_tune_fast(uint32_t f10);
 void bk_set_fm(void);
 void bk_set_am(void);
+void bk_set_bw(uint8_t bw);
+void bk_set_gain(uint8_t index);
+uint8_t bk_gain_index(void);
+uint8_t bk_gain_db(uint8_t index);
+void bk_set_afc(uint8_t level);
+uint8_t bk_get_afc(void);
+void bk_apply_af_eq_rx(uint8_t g300, uint8_t g3k);
+void bk_apply_af_eq_tx(uint8_t g300, uint8_t g3k);
+void bk_set_mic(uint8_t mic);
 uint16_t bk_rssi(void);
 uint8_t bk_noise(void);
 uint8_t bk_snr(void);

@@ -5,20 +5,24 @@
 #include "radio.h"
 #include "scan.h"
 
-/* Сканер по логике s0v4: произвольные границы (400–470 МГц по умолчанию),
- * адаптивный порог sqLevel как в stock, подтверждение кандидата паузой
- * SQL_DELAY и повторным замером по шумовому полу, HOLD со звуком и Stay
- * time после закрытия. Только BK4819. */
+/* Сканер по логике s0v4/rt880-fw: произвольные границы (400–470 МГц по
+ * умолчанию), быстрый проход на короткой выдержке, адаптивный шумовой пол
+ * по закрытым замерам, подтверждение кандидата окном назад на длинной
+ * выдержке, HOLD со звуком и Stay time после закрытия. Только BK4819. */
 
-#define SCAN_STAY_MS 2000u
 #define SCAN_HOLD_POLL_MS 50u
-#define SCAN_SQL_DELAY_MS 55u /* SQL_DELAY из stock */
-#define SQL_MARGIN 10u
+#define SQL_MARGIN 10u /* ~5 дБ над шумом (RSSI: 2 ед. = 1 дБ) */
 #define SQL_HYST 4u
-#define SQL_NOISE_MAX 46u /* штатный шумодав: noise <= 46 */
-/* Быстрый отсев явного шума: не ждём все 55 мс на каждом всплеске. */
-#define SQL_NOISE_HARD 64u
-#define SQL_NOISE_PRESETTLE_MS 15u
+/* Кандидат подтверждаем локальным окном назад: RSSI-фильтр BK «тянет» пик
+ * на 1-6 шагов вперёд. Пик в окне должен быть заметно выше второго
+ * максимума — абсолютный порог не годится, шкалы короткой и длинной
+ * выдержки разные. */
+#define SQL_PEAK_MARGIN 16u
+#define RSSI_LAG_US 1500u
+#define CONFIRM_DWELL_US 2500u
+#define CONFIRM_MAX_BINS 12u
+/* Первые шаги после смены диапазона — только калибровка шума. */
+#define WARM_STEPS 16u
 
 #define SCAN_BK_MIN 1800000u
 #define SCAN_BK_MAX 134000000u
@@ -30,24 +34,42 @@ static const uint32_t STEPS[STEPS_COUNT] = {
     2u, 5u, 50u, 100u, 250u, 500u, 625u, 833u,
     900u, 1000u, 1250u, 2500u, 5000u, 10000u, 50000u,
 };
+static const char *const STEP_NAMES[STEPS_COUNT] = {
+    "20Hz", "50Hz", "500Hz", "1k",  "2.5k", "5k",   "6.25k", "8.33k",
+    "9k",   "10k",  "12.5k", "25k", "50k",  "100k", "500k",
+};
+#define TIMEOUT_COUNT 13u
+static const char *const TIMEOUT_NAMES[TIMEOUT_COUNT] = {
+    "0",   "100ms", "250ms", "500ms", "1s",  "2s", "5s",
+    "10s", "30s",   "1m",    "2m",    "5m",  "None",
+};
+static const uint32_t TIMEOUT_MS[TIMEOUT_COUNT] = {
+    0u, 100u, 250u, 500u, 1000u, 2000u, 5000u,
+    10000u, 30000u, 60000u, 120000u, 300000u, 0xFFFFFFFFu,
+};
 
 static ScanState s_state;
 static uint32_t s_start = SCAN_DEF_START;
 static uint32_t s_end = SCAN_DEF_END;
 static uint32_t s_step = 2500u;
 static uint8_t s_step_idx = 11u;
+static uint8_t s_stay_idx = 5u;   /* 2 s */
+static uint8_t s_listen_idx = 12u; /* None */
+static uint8_t s_scan_mode;        /* 0 CO, 1 TO, 2 SE */
+static uint8_t s_auto_black;       /* 0 = Off, иначе порог hits */
+static bool s_use_lists = true;
+static bool s_skip_garbage = true;
+static uint32_t s_hold_start;
 static uint16_t s_dwell_us = 1800u;
 static uint32_t s_lo;
 static uint32_t s_hi;
 static uint32_t s_cur;
 static uint16_t s_floor;
-static uint16_t s_sql;
 static uint16_t s_peak;
 static uint16_t s_hold_thr;
 static bool s_listening;
 static uint32_t s_closed_at;
-static uint8_t s_steps_passed;
-static bool s_was_thinking;
+static uint8_t s_warm;
 static bool s_editing;
 static uint32_t s_next;
 static uint32_t s_cps_t0;
@@ -63,13 +85,6 @@ static uint32_t clamp_bk(uint32_t f)
     return f < SCAN_BK_MIN ? SCAN_BK_MIN : (f > SCAN_BK_MAX ? SCAN_BK_MAX : f);
 }
 
-static uint8_t raw_pct(uint16_t raw)
-{
-    int32_t dbm = (int32_t)(raw >> 1) - 160;
-    int32_t pct = (dbm + 120) * 100 / 80;
-    return (uint8_t)(pct < 0 ? 0 : (pct > 100 ? 100 : pct));
-}
-
 static void set_bounds(void)
 {
     s_lo = clamp_bk(s_start);
@@ -82,9 +97,14 @@ static void set_bounds(void)
     }
 }
 
+static void tune_freq(uint32_t f)
+{
+    radio_scan_tune(f);
+}
+
 static void tune_here(void)
 {
-    radio_scan_tune(s_cur);
+    tune_freq(s_cur);
 }
 
 static void cps_tick(void)
@@ -102,16 +122,15 @@ static void cps_tick(void)
 
 static void scan_reset(void)
 {
+    loot_standby();
     set_bounds();
     s_cur = s_lo;
     s_floor = 0u;
-    s_sql = 0u;
     s_peak = 0u;
     s_hold_thr = 0u;
     s_listening = false;
     s_closed_at = 0u;
-    s_steps_passed = 0u;
-    s_was_thinking = false;
+    s_warm = WARM_STEPS;
     s_state = SCAN_RUN;
     s_next = millis();
     s_cps = 0u;
@@ -136,7 +155,7 @@ bool scan_start(void)
 
     v->radio = DEV_BK;
     v->manual = 1u;
-    v->mod = MOD_FM;
+    radio_set_mod(MOD_FM);
     v->f10 = clamp_bk(s_start);
 
     radio_audio(false);
@@ -160,7 +179,7 @@ static void restore_vfo(bool keep_freq)
         if (idx >= 0) {
             const Band *b = band_at((uint8_t)idx);
             v->band = (uint8_t)idx;
-            v->mod = b->mod;
+            radio_set_mod(b->mod);
             v->step = b->step;
         }
         v->f10 = f;
@@ -178,6 +197,7 @@ void scan_stop(void)
     }
     s_state = SCAN_OFF;
     s_editing = false;
+    loot_standby();
     restore_vfo(false);
 }
 
@@ -188,6 +208,7 @@ void scan_capture(void)
     }
     s_state = SCAN_OFF;
     s_editing = false;
+    loot_standby();
     restore_vfo(true);
 }
 
@@ -299,12 +320,12 @@ void scan_skip_current(uint8_t flags)
     }
     int idx = band_find(s_cur);
     loot_mark(s_cur, MOD_FM, idx >= 0 ? (uint8_t)idx : vfos[active_vfo].band,
-              flags);
+              DEV_BK, flags);
+    loot_standby();
     s_listening = false;
     s_state = SCAN_RUN;
     s_closed_at = 0u;
     radio_audio(false);
-    s_sql = s_floor ? s_floor : s_sql;
     advance();
     s_next = millis();
 }
@@ -319,6 +340,104 @@ void scan_delay_adjust(int dir)
         v = 100;
     }
     s_dwell_us = (uint16_t)v;
+}
+
+const char *scan_step_name(void)
+{
+    return STEP_NAMES[s_step_idx];
+}
+
+uint32_t scan_stay_ms(void)
+{
+    return TIMEOUT_MS[s_stay_idx];
+}
+
+void scan_stay_adjust(int dir)
+{
+    if (dir > 0) {
+        s_stay_idx = (uint8_t)((s_stay_idx + 1u) % TIMEOUT_COUNT);
+    } else {
+        s_stay_idx = (uint8_t)((s_stay_idx + TIMEOUT_COUNT - 1u) % TIMEOUT_COUNT);
+    }
+}
+
+uint32_t scan_listen_ms(void)
+{
+    return TIMEOUT_MS[s_listen_idx];
+}
+
+const char *scan_stay_name(void)
+{
+    return TIMEOUT_NAMES[s_stay_idx];
+}
+
+const char *scan_listen_name(void)
+{
+    return TIMEOUT_NAMES[s_listen_idx];
+}
+
+void scan_listen_adjust(int dir)
+{
+    if (dir > 0) {
+        s_listen_idx = (uint8_t)((s_listen_idx + 1u) % TIMEOUT_COUNT);
+    } else {
+        s_listen_idx = (uint8_t)((s_listen_idx + TIMEOUT_COUNT - 1u) %
+                                 TIMEOUT_COUNT);
+    }
+}
+
+uint8_t scan_mode(void)
+{
+    return s_scan_mode;
+}
+
+const char *scan_mode_name(void)
+{
+    static const char *const names[3] = { "CO", "TO", "SE" };
+    return names[s_scan_mode];
+}
+
+void scan_mode_adjust(int dir)
+{
+    s_scan_mode = (uint8_t)((s_scan_mode + 3u + (dir > 0 ? 1u : 2u)) % 3u);
+}
+
+uint8_t scan_auto_blacklist(void)
+{
+    return s_auto_black;
+}
+
+void scan_auto_blacklist_adjust(int dir)
+{
+    int v = (int)s_auto_black + (dir > 0 ? 1 : -1);
+    if (v < 0) {
+        v = 10;
+    } else if (v > 10) {
+        v = 0;
+    }
+    s_auto_black = (uint8_t)v;
+}
+
+bool scan_use_lists(void)
+{
+    return s_use_lists;
+}
+
+void scan_use_lists_adjust(int dir)
+{
+    (void)dir;
+    s_use_lists = !s_use_lists;
+}
+
+bool scan_skip_garbage(void)
+{
+    return s_skip_garbage;
+}
+
+void scan_skip_garbage_adjust(int dir)
+{
+    (void)dir;
+    s_skip_garbage = !s_skip_garbage;
 }
 
 static void advance(void)
@@ -351,9 +470,41 @@ static void hold_tick(uint32_t now)
     uint16_t rssi = radio_rssi_raw();
     bool open = (uint16_t)(rssi + SQL_HYST) >= s_hold_thr;
 
+    /* Listen t/o: TO завершает удержание по времени, SE держит до
+     * вмешательства оператора, CO — по закрытию сигнала. */
+    if (open && s_scan_mode == 1u) {
+        uint32_t limit = TIMEOUT_MS[s_listen_idx];
+        if (limit != 0xFFFFFFFFu && limit &&
+            (uint32_t)(now - s_hold_start) >= limit) {
+            s_listening = false;
+            s_state = SCAN_RUN;
+            radio_audio(false);
+            advance();
+            s_next = now;
+            return;
+        }
+    }
+
     if (open) {
+        int idx = band_find(s_cur);
+        LootEntry *e = loot_hit(s_cur, MOD_FM,
+                                idx >= 0 ? (uint8_t)idx : vfos[active_vfo].band,
+                                DEV_BK, rssi);
+        if (s_auto_black && e && e->hits >= s_auto_black &&
+            !(e->flags & (LOOT_BLACK | LOOT_WHITE))) {
+            e->flags |= LOOT_BLACK;
+        }
         s_closed_at = 0u;
         radio_audio(true);
+        s_next = now + SCAN_HOLD_POLL_MS;
+        return;
+    }
+
+    if (s_scan_mode == 2u) {
+        /* SE: остаёмся на найденной частоте, пока не вмешается оператор. */
+        s_closed_at = 0u;
+        radio_audio(false);
+        loot_standby();
         s_next = now + SCAN_HOLD_POLL_MS;
         return;
     }
@@ -361,18 +512,61 @@ static void hold_tick(uint32_t now)
     if (!s_closed_at) {
         s_closed_at = now ? now : 1u;
         radio_audio(false);
+        loot_standby();
     }
-    if ((uint32_t)(now - s_closed_at) >= SCAN_STAY_MS) {
+    uint32_t stay = TIMEOUT_MS[s_stay_idx];
+    if (stay != 0xFFFFFFFFu &&
+        (uint32_t)(now - s_closed_at) >= stay) {
         s_closed_at = 0u;
         s_listening = false;
         s_state = SCAN_RUN;
-        /* Как в stock: после закрытия порог снова по шумовому полу. */
-        s_sql = s_floor ? s_floor : s_sql;
         advance();
         s_next = now;
     } else {
         s_next = now + SCAN_HOLD_POLL_MS;
     }
+}
+
+/* Локальная проверка кандидата: сигнал из быстрого прохода мог «уехать»
+ * на несколько шагов вперёд из-за инерции RSSI. Смотрим окно назад от
+ * текущей частоты с длинной выдержкой и берём настоящий пик. */
+static bool confirm_hit(uint32_t *best_f, uint16_t *best_rssi)
+{
+    uint16_t dwell = s_dwell_us;
+    uint8_t back = (uint8_t)((RSSI_LAG_US + dwell - 1u) / dwell + 2u);
+    if (back > CONFIRM_MAX_BINS) {
+        back = CONFIRM_MAX_BINS;
+    }
+
+    uint16_t best = 0u;
+    uint16_t second = 0u;
+    uint16_t n = 0u;
+    uint32_t best_freq = s_cur;
+
+    for (int8_t i = (int8_t)back; i >= 0; i--) {
+        uint32_t f = s_cur - (uint32_t)i * s_step;
+        if (f < s_lo) {
+            continue;
+        }
+        tune_freq(f);
+        delay_us(CONFIRM_DWELL_US);
+        uint16_t r = radio_rssi_raw();
+        n++;
+        if (r > best) {
+            second = best;
+            best = r;
+            best_freq = f;
+        } else if (r > second) {
+            second = r;
+        }
+    }
+
+    *best_f = best_freq;
+    *best_rssi = best;
+    if (n < 3u) {
+        return false;
+    }
+    return best >= (uint16_t)(second + SQL_PEAK_MARGIN);
 }
 
 static void run_tick(void)
@@ -382,79 +576,81 @@ static void run_tick(void)
         s_peak = rssi;
     }
 
-    /* Шумовой пол — EMA (как Std истории в stock, но без массива). */
+    /* После смены диапазона (470→400) первые замеры занижены: калибруем
+     * шум быстрым усреднением, не ища сигнал. */
+    if (s_warm) {
+        s_warm--;
+        s_floor = s_floor ? (uint16_t)(((uint32_t)s_floor * 3u + rssi + 2u) / 4u)
+                          : rssi;
+        advance();
+        return;
+    }
+
     if (!s_floor) {
         s_floor = rssi;
-    } else {
-        s_floor = (uint16_t)(((uint32_t)s_floor * 15u + rssi + 8u) / 16u);
     }
+    uint16_t thr = (uint16_t)(s_floor + SQL_MARGIN);
 
-    /* sqLevel из s0v4: старт от первого замера, вниз — при падении на 25%. */
-    if (!s_sql && rssi) {
-        s_sql = (uint16_t)(rssi - 1u);
-    }
-    if (s_sql > rssi) {
-        uint16_t avg = (uint16_t)((s_sql + rssi) / 2u);
-        if (avg) {
-            uint16_t perc = (uint16_t)((uint32_t)(s_sql - rssi) * 100u / avg);
-            if (perc >= 25u) {
-                s_sql = (uint16_t)(rssi - 1u);
-            }
-        }
-    }
-
-    bool open = s_sql && rssi >= s_sql;
+    bool open = rssi >= thr;
     /* Поражённые частоты: гармоники ПЧ (13 МГц) и сетка 65 кГц — как в
      * rt880/s0v4 (SET_SKIPGARBAGEFREQUENCIES). */
-    if (s_cur % 1300000u == 0u || s_cur % 6500u == 0u) {
+    if (s_skip_garbage &&
+        (s_cur % 1300000u == 0u || s_cur % 6500u == 0u)) {
         open = false;
     }
     /* Чёрный и белый список: в обычном скане обе записи пропускаем. */
-    if (open && loot_skip(s_cur, s_step / 2u)) {
+    bool skipped = false;
+    if (open && s_use_lists && loot_skip(s_cur, s_step / 2u)) {
         open = false;
+        skipped = true;
     }
 
-    /* Кандидат подтверждаем паузой SQL_DELAY на той же частоте и повторным
-     * замером: порог остановки — шумовой пол + SQL_MARGIN (5 дБ).
-     * Шумодав (REG65) — доппроверка только после превышения уровня.
-     * Явный шум отсекаем после короткой паузы, не тратя все 55 мс. */
-    if (open && !s_listening) {
-        s_was_thinking = true;
-        delay_ms(SQL_NOISE_PRESETTLE_MS);
-        if (bk_noise() <= SQL_NOISE_HARD) {
-            delay_ms(SCAN_SQL_DELAY_MS - SQL_NOISE_PRESETTLE_MS);
-            uint16_t r2 = radio_rssi_raw();
-            uint16_t thr = (uint16_t)(s_floor + SQL_MARGIN);
-            if (r2 >= thr && bk_noise() <= SQL_NOISE_MAX) {
-                int idx = band_find(s_cur);
-                s_hold_thr = r2 > (uint16_t)(thr + SQL_HYST)
-                                 ? (uint16_t)(r2 - SQL_HYST)
-                                 : thr;
-                s_listening = true;
-                s_closed_at = 0u;
-                s_state = SCAN_HOLD;
-                radio_audio(true);
-                loot_add(s_cur, MOD_FM,
-                         idx >= 0 ? (uint8_t)idx : vfos[active_vfo].band,
-                         raw_pct(r2));
-                s_next = millis() + SCAN_HOLD_POLL_MS;
-                return;
+    uint16_t hit_rssi = rssi;
+    if (open) {
+        uint32_t best_f;
+        uint16_t best_rssi;
+        open = confirm_hit(&best_f, &best_rssi);
+        if (open) {
+            s_cur = best_f;
+            hit_rssi = best_rssi;
+            s_hold_thr = best_rssi > 2u * SQL_HYST
+                             ? (uint16_t)(best_rssi - 2u * SQL_HYST)
+                             : best_rssi;
+            tune_here(); /* слушаем уже точную частоту */
+            if (s_use_lists && loot_skip(s_cur, s_step / 2u)) {
+                open = false;
+                skipped = true;
             }
-        }
-        if (s_sql < 0xFFF0u) {
-            s_sql++;
+        } else if (s_floor < 0xFFF0u) {
+            s_floor++; /* ложное срабатывание — порог выше */
         }
     }
 
-    if (++s_steps_passed > 64u) {
-        s_steps_passed = 0u;
-        if (!s_was_thinking && s_sql) {
-            s_sql--;
-        }
-        s_was_thinking = false;
+    /* Шумовой пол учим только по закрытым замерам: сигнал не должен
+     * подтягивать порог вверх. */
+    if (!open && !skipped) {
+        s_floor = (uint16_t)(((uint32_t)s_floor * 15u + rssi + 8u) / 16u);
     }
 
-    advance();
+    uint32_t now = millis();
+    if (open) {
+        s_listening = true;
+        s_closed_at = 0u;
+        s_state = SCAN_HOLD;
+        s_hold_start = now;
+        radio_audio(true);
+        int idx = band_find(s_cur);
+        LootEntry *e = loot_hit(s_cur, MOD_FM,
+                                idx >= 0 ? (uint8_t)idx : vfos[active_vfo].band,
+                                DEV_BK, hit_rssi);
+        if (s_auto_black && e && e->hits >= s_auto_black &&
+            !(e->flags & (LOOT_BLACK | LOOT_WHITE))) {
+            e->flags |= LOOT_BLACK;
+        }
+        s_next = now + SCAN_HOLD_POLL_MS;
+    } else {
+        advance();
+    }
 }
 
 void scan_update(void)

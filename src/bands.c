@@ -105,6 +105,7 @@ int band_next_of_type(int index, int dir)
     return index;
 }
 
+
 uint8_t band_type_of(int index)
 {
     if (index < 0 || index >= (int)BAND_COUNT) {

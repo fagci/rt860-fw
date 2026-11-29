@@ -135,7 +135,7 @@ static void select_band(uint8_t idx)
 
     s_band = idx;
     v->band = idx;
-    v->mod = b->mod;
+    radio_set_mod(b->mod);
     v->step = b->step;
     v->f10 = b->start;
     set_range();
@@ -244,7 +244,7 @@ void bandapp_stop(bool keep_freq)
         if (idx >= 0) {
             const Band *b = band_at((uint8_t)idx);
             v->band = (uint8_t)idx;
-            v->mod = b->mod;
+            radio_set_mod(b->mod);
             v->step = b->step;
         }
         v->f10 = s_cur;

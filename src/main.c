@@ -10,8 +10,10 @@
 #include "lcd.h"
 #include "led.h"
 #include "loot.h"
+#include "menu.h"
 #include "radio.h"
 #include "scan.h"
+#include "settings.h"
 #include "si4732.h"
 #include "uart.h"
 #include "w25q.h"
@@ -31,6 +33,9 @@
 static uint8_t s_screen;
 static uint8_t s_loot_sel;
 static uint8_t s_loot_top;
+static uint8_t s_loot_sort;
+static bool s_loot_rev;
+static Vfo s_loot_saved;
 static char s_msg[18];
 static uint32_t s_msg_until;
 static bool s_msg_shown;
@@ -67,6 +72,22 @@ static char *put_u32(char *p, uint32_t value, uint8_t min_digits)
     }
     while (n) {
         *p++ = tmp[--n];
+    }
+    return p;
+}
+
+/* Возраст/длительность в 3 знака: 12S, 34M, 2H. */
+static char *put_age(char *p, uint16_t sec)
+{
+    if (sec < 60u) {
+        p = put_u32(p, sec, 1u);
+        *p++ = 'S';
+    } else if (sec < 6000u) {
+        p = put_u32(p, (uint32_t)(sec / 60u), 1u);
+        *p++ = 'M';
+    } else {
+        p = put_u32(p, (uint32_t)(sec / 3600u), 1u);
+        *p++ = 'H';
     }
     return p;
 }
@@ -121,7 +142,9 @@ static void draw_smeter(uint8_t y)
         p = put_u32(p, (uint32_t)dbm, 2u);
     }
     *p = 0;
-    gfx_text_small_right(127u, (uint8_t)(y + 1u), num);
+    if (settings_show_level()) {
+        gfx_text_small_right(127u, (uint8_t)(y + 1u), num);
+    }
 
     uint8_t base = (uint8_t)(y + 7u);
     if (w) {
@@ -222,12 +245,84 @@ static void stop_modes(void)
     }
 }
 
+static const char LOOT_SORT_TAG[LOOT_SORT_COUNT][3] = {
+    "TM", "DU", "BL", "FQ"
+};
+
+static void loot_tune_sel(void)
+{
+    if (!loot_count()) {
+        return;
+    }
+    const LootEntry *e = loot_at(s_loot_sel);
+    radio_tune(e->f10, false);
+    vfos[active_vfo].radio = e->radio;
+    vfos[active_vfo].manual = 1u;
+    radio_set_mod(e->mod);
+    radio_apply();
+}
+
+static void loot_exit(bool keep)
+{
+    if (keep) {
+        loot_tune_sel();
+    } else {
+        vfos[active_vfo] = s_loot_saved;
+        radio_apply();
+    }
+    s_screen = SCREEN_VFO;
+}
+
+static void loot_move(int8_t dir)
+{
+    uint8_t count = loot_count();
+    if (!count) {
+        return;
+    }
+    if (dir < 0) {
+        s_loot_sel = s_loot_sel ? (uint8_t)(s_loot_sel - 1u)
+                                : (uint8_t)(count - 1u);
+    } else {
+        s_loot_sel = (s_loot_sel + 1u < count) ? (uint8_t)(s_loot_sel + 1u)
+                                                : 0u;
+    }
+    loot_tune_sel();
+}
+
+static void loot_set_sort(uint8_t mode)
+{
+    if (mode >= LOOT_SORT_COUNT) {
+        return;
+    }
+    uint8_t count = loot_count();
+    uint32_t keep = count ? loot_at(s_loot_sel)->f10 : 0u;
+    if (s_loot_sort == mode) {
+        s_loot_rev = !s_loot_rev;
+    } else {
+        s_loot_sort = mode;
+        s_loot_rev = false;
+    }
+    loot_sort(s_loot_sort, s_loot_rev);
+    if (count && keep) {
+        for (uint8_t i = 0; i < count; i++) {
+            if (loot_at(i)->f10 == keep) {
+                s_loot_sel = i;
+                break;
+            }
+        }
+    }
+    s_loot_top = 0u;
+}
+
 static void open_loot(void)
 {
     stop_modes();
+    s_loot_saved = vfos[active_vfo];
     s_screen = SCREEN_LOOT;
     s_loot_sel = 0u;
     s_loot_top = 0u;
+    loot_sort(s_loot_sort, s_loot_rev);
+    loot_tune_sel();
 }
 
 /* ─── Ввод частоты (стиль NumVal из rt880-fw) ────────────────────── */
@@ -456,7 +551,10 @@ static void draw_battery_small(uint8_t y)
     char buf[8];
     char *p = buf;
 
-    if (battery_valid()) {
+    if (battery_valid() && settings_bat_style()) {
+        p = put_u32(p, (uint32_t)battery_level() * 100u / 15u, 1u);
+        *p++ = '%';
+    } else if (battery_valid()) {
         p = put_u32(p, voltage / 10u, 1u);
         *p++ = '.';
         *p++ = (char)('0' + (voltage % 10u));
@@ -550,7 +648,9 @@ static void draw_vfo_layout(bool editing)
     draw_vfo_block(VFO_BLOCK2_Y, &vfos[1], active_vfo == 1u,
                    editing && active_vfo == 1u, "B");
 
-    draw_smeter(46u);
+    if (settings_smeter()) {
+        draw_smeter(46u);
+    }
 
     if (s_msg[0] && (int32_t)(s_msg_until - millis()) > 0) {
         gfx_text_small(0, 55u, s_msg);
@@ -780,24 +880,9 @@ static void draw_loot(void)
     gfx_clear();
     draw_status_bar();
 
-    p = line;
-    p = put_str(p, "LOOT ");
-    p = put_u32(p, count, 2u);
-    p = put_str(p, "/32");
-    *p = 0;
-    gfx_text_small(0, 10u, line);
-
-    if (!count) {
-        gfx_text_small(0, 18u, "LIST IS EMPTY");
-        return;
-    }
-
     if (s_loot_sel >= count) {
-        s_loot_sel = (uint8_t)(count - 1u);
+        s_loot_sel = count ? (uint8_t)(count - 1u) : 0u;
     }
-    const LootEntry *e = loot_at(s_loot_sel);
-    draw_freq(18u, e->f10, band_at(e->band)->step, true);
-
     if (s_loot_sel < s_loot_top) {
         s_loot_top = s_loot_sel;
     } else if (s_loot_sel > s_loot_top + 2u) {
@@ -807,22 +892,71 @@ static void draw_loot(void)
         s_loot_top = count > 3u ? (uint8_t)(count - 3u) : 0u;
     }
 
+    p = line;
+    p = put_str(p, "LOOT ");
+    p = put_u32(p, count ? (uint32_t)s_loot_sel + 1u : 0u, 1u);
+    *p++ = '/';
+    p = put_u32(p, count, 1u);
+    *p = 0;
+    gfx_text_small(0, 10u, line);
+
+    if (count) {
+        const LootEntry *sel = loot_at(s_loot_sel);
+        p = line;
+        p = put_str(p, LOOT_SORT_TAG[s_loot_sort]);
+        if (s_loot_rev) {
+            *p++ = '-';
+        }
+        *p++ = ' ';
+        *p++ = 'H';
+        p = put_u32(p, sel->hits, 1u);
+        *p++ = ' ';
+        if (sel->peak) {
+            int16_t dbm = (int16_t)sel->peak - 160;
+            if (dbm < 0) {
+                *p++ = '-';
+                p = put_u32(p, (uint32_t)(-dbm), 2u);
+            } else {
+                *p++ = '+';
+                p = put_u32(p, (uint32_t)dbm, 2u);
+            }
+        } else {
+            p = put_str(p, "--");
+        }
+        *p = 0;
+        gfx_text_small_right(127u, 10u, line);
+    }
+
+    if (!count) {
+        gfx_text_small(0, 18u, "LIST IS EMPTY");
+        return;
+    }
+
+    const LootEntry *e = loot_at(s_loot_sel);
+    draw_freq(18u, e->f10, band_at(e->band)->step, true);
+
     for (uint8_t row = 0; row < 3u; row++) {
         uint8_t idx = (uint8_t)(s_loot_top + row);
         if (idx >= count) {
             break;
         }
         const LootEntry *it = loot_at(idx);
-        fmt_mhz(it->f10, band_at(it->band)->step, fbuf);
+        uint32_t step = band_at(it->band)->step;
+        if (step_decimals(step) > 3u) {
+            step = 2500u; /* в строке хватает кГц, точная частота — сверху */
+        }
+        fmt_mhz(it->f10, step, fbuf);
         p = line;
-        p = put_str(p, idx == s_loot_sel ? ">" : " ");
-        uint8_t fl = loot_flags(idx);
-        *p++ = fl == LOOT_BLACK ? '-' : (fl == LOOT_WHITE ? '+' : ' ');
-        p = put_u32(p, (uint32_t)idx + 1u, 2u);
+        *p++ = idx == s_loot_sel ? '>' : ' ';
+        *p++ = (it->flags & LOOT_BLACK) ? '-'
+                                        : ((it->flags & LOOT_WHITE) ? '+'
+                                                                    : ' ');
         *p++ = ' ';
         p = put_str(p, fbuf);
         *p++ = ' ';
-        p = put_str(p, band_at(it->band)->name);
+        p = put_age(p, loot_age_s(idx));
+        *p++ = '/';
+        p = put_age(p, it->dur_s);
         *p = 0;
         draw_status_line((uint8_t)(37u + row * 8u), line);
     }
@@ -843,6 +977,7 @@ static void draw_ui(void)
     } else {
         draw_vfo();
     }
+    menu_draw();
     gfx_flush();
 }
 
@@ -895,12 +1030,21 @@ static void handle_edit_key(const KeyEvent *ev)
 static void handle_loot_key(const KeyEvent *ev)
 {
     uint8_t count = loot_count();
-    uint8_t k = ev->pressed;
 
-    if (k == 11u && count && s_loot_sel > 0u) {
-        s_loot_sel--;
-    } else if (k == 13u && count && s_loot_sel + 1u < count) {
-        s_loot_sel++;
+    if (ev->held == 0u) { /* длинное 0 — очистить весь список */
+        loot_clear();
+        s_loot_sel = 0u;
+        s_loot_top = 0u;
+        return;
+    }
+
+    if (count && (ev->pressed == 11u || ev->repeat == 11u)) {
+        loot_move(-1);
+        return;
+    }
+    if (count && (ev->pressed == 13u || ev->repeat == 13u)) {
+        loot_move(+1);
+        return;
     }
 
     if (!ev->released || ev->was_long) {
@@ -908,6 +1052,18 @@ static void handle_loot_key(const KeyEvent *ev)
     }
 
     switch (ev->released) {
+    case 1u: /* 1 — сортировка по времени */
+        loot_set_sort(LOOT_SORT_TIME);
+        break;
+    case 2u: /* 2 — по длительности */
+        loot_set_sort(LOOT_SORT_DUR);
+        break;
+    case 3u: /* 3 — по чёрному/белому списку */
+        loot_set_sort(LOOT_SORT_BL);
+        break;
+    case 4u: /* 4 — по частоте */
+        loot_set_sort(LOOT_SORT_F);
+        break;
     case 17u: /* SIDE1 — чёрный список */
         if (count) {
             loot_toggle_flag(s_loot_sel, LOOT_BLACK);
@@ -918,24 +1074,27 @@ static void handle_loot_key(const KeyEvent *ev)
             loot_toggle_flag(s_loot_sel, LOOT_WHITE);
         }
         break;
-    case 12u: /* MENU */
+    case 12u: /* MENU — выбранную в VFO */
     case KEY_PTT:
         if (count) {
-            radio_tune(loot_at(s_loot_sel)->f10, true);
-            s_screen = SCREEN_VFO;
+            loot_exit(true);
         }
         break;
-    case 14u: /* STAR — delete */
+    case 0u:  /* 0 — удалить выбранную */
+    case 14u: /* STAR — удалить выбранную */
         if (count) {
             loot_remove(s_loot_sel);
-            if (s_loot_sel && s_loot_sel >= loot_count()) {
-                s_loot_sel--;
+            count--;
+            if (count && s_loot_sel >= count) {
+                s_loot_sel = (uint8_t)(count - 1u);
             }
+            s_loot_top = 0u;
+            loot_tune_sel();
         }
         break;
-    case 16u: /* ALARM */
+    case 16u: /* ALARM — выход с восстановлением VFO */
     case 15u: /* HASH */
-        s_screen = SCREEN_VFO;
+        loot_exit(false);
         break;
     default:
         break;
@@ -1116,12 +1275,20 @@ static void handle_vfo_key(const KeyEvent *ev)
     }
 
     if (k == KEY_PTT) {
-        if (scan_active()) {
+        if (settings_ptt_lock()) {
+            set_msg("PTT LOCK");
+        } else if (scan_active()) {
             scan_capture();
         } else if (fc_active()) {
             fc_stop(true);
         } else if (!radio_tx(true)) {
-            set_msg("TX: BK FM ONLY");
+            if (!radio_tx_enabled()) {
+                set_msg("TX OFF");
+            } else if (radio_busy_tx()) {
+                set_msg("BUSY");
+            } else {
+                set_msg("TX: BK FM ONLY");
+            }
         }
         return;
     }
@@ -1174,14 +1341,6 @@ static void handle_vfo_key(const KeyEvent *ev)
         set_msg("RECEIVER");
         return;
     }
-    if (ev->held == 12u) { /* MENU long: loot */
-        if (scan_active()) scan_stop();
-        if (fc_active()) fc_stop(false);
-        s_screen = SCREEN_LOOT;
-        s_loot_sel = 0u;
-        s_loot_top = 0u;
-        return;
-    }
     if (ev->held == 17u || ev->held == 10u) { /* SIDE long: тип */
         if (fc_active()) {
             return;
@@ -1218,9 +1377,7 @@ static void handle_vfo_key(const KeyEvent *ev)
         } else if (scan_active()) {
             scan_stop();
         } else {
-            Vfo *v = &vfos[active_vfo];
-            v->mod = (uint8_t)((v->mod + 1u) % (MOD_WFM + 1u));
-            radio_apply();
+            radio_mod_adjust(+1);
         }
         break;
     case 12u: /* MENU: остановить авторежим */
@@ -1239,6 +1396,7 @@ static void handle_vfo_key(const KeyEvent *ev)
         } else if (!s_edit) {
             stop_modes();
             radio_next_band(+1);
+            set_msg(radio_band()->name);
         }
         break;
     case 10u: /* SIDE2 — ниже диапазон */
@@ -1247,6 +1405,7 @@ static void handle_vfo_key(const KeyEvent *ev)
         } else if (!s_edit) {
             stop_modes();
             radio_next_band(-1);
+            set_msg(radio_band()->name);
         }
         break;
     case 16u: /* ALARM */
@@ -1340,8 +1499,8 @@ int main(void)
     for (;;) {
         KeyEvent ev = keys_poll();
 
-        /* Передача: живёт, пока держат PTT; TOT — 60 с. Остальные клавиши
-         * на время TX глушим. */
+        /* Передача: живёт, пока держат PTT; TOT из Radio → TX time.
+         * Остальные клавиши на время TX глушим. */
         if (radio_tx_active()) {
             if (keys_current() != KEY_PTT) {
                 radio_tx(false);
@@ -1363,7 +1522,14 @@ int main(void)
 
         if (ev.pressed != KEY_NONE || ev.held != KEY_NONE ||
             ev.released != KEY_NONE || ev.repeat != KEY_NONE) {
-            if (s_edit) {
+            if (menu_is_open()) {
+                menu_key(&ev);
+            } else if (ev.held == 12u) { /* долгий MENU — меню на любом экране */
+                if (!s_edit) {
+                    stop_modes();
+                }
+                menu_open();
+            } else if (s_edit) {
                 handle_edit_key(&ev);
             } else if (s_screen == SCREEN_LOOT) {
                 handle_loot_key(&ev);
@@ -1386,15 +1552,17 @@ int main(void)
             }
         }
 
-        if (bandapp_active()) {
-            bandapp_update();
-        } else if (scan_active()) {
-            scan_update();
-        } else if (fc_active()) {
-            fc_update();
-        } else if ((uint32_t)(now - last_update) >= 100u) {
-            last_update = now;
-            radio_update();
+        if (!menu_is_open()) {
+            if (bandapp_active()) {
+                bandapp_update();
+            } else if (scan_active()) {
+                scan_update();
+            } else if (fc_active()) {
+                fc_update();
+            } else if ((uint32_t)(now - last_update) >= 100u) {
+                last_update = now;
+                radio_update();
+            }
         }
 
         if (last_draw == 0u || (uint32_t)(now - last_draw) >= 150u) {

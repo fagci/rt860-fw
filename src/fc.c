@@ -10,7 +10,6 @@
 #define FC_RESUME_MS 600u
 #define FC_SWITCH_SCANS 2u
 #define FC_THRESHOLD 0x0244u
-#define FC_TIME_CODE 1u
 
 typedef struct {
     const char *name;
@@ -37,6 +36,7 @@ static uint32_t s_stopped;
 static uint32_t s_drop_since;
 static uint32_t s_next_poll;
 static uint8_t s_rssi;
+static uint8_t s_time_code = 1u; /* 0.4 s, как прежний FC_TIME_CODE */
 static Vfo s_saved;
 
 static bool accepted(uint32_t f)
@@ -73,7 +73,7 @@ static void select_band_filter(void)
 static void enable_scan(void)
 {
     bk_rx_on();
-    bk_fc_start(FC_TIME_CODE, FC_THRESHOLD);
+    bk_fc_start(s_time_code, FC_THRESHOLD);
     s_state = FC_SCAN;
     s_hits = 0u;
     s_last_hit = 0u;
@@ -105,13 +105,15 @@ static void stop_on_hit(uint32_t f)
     s_stopped = f;
     s_drop_since = 0u;
     s_hits = 0u;
-    s_rssi = (uint8_t)(bk_rssi() > 255u ? 255u : bk_rssi());
+    uint16_t raw = bk_rssi();
+    s_rssi = (uint8_t)(raw > 255u ? 255u : raw);
     radio_force_audio(true);
-    loot_add(f, MOD_FM, vfos[active_vfo].band, s_rssi);
+    (void)loot_hit(f, MOD_FM, vfos[active_vfo].band, DEV_BK, raw);
 }
 
 static void resume_scan(void)
 {
+    loot_standby();
     radio_force_audio(false);
     select_band_filter();
     enable_scan();
@@ -139,7 +141,7 @@ void fc_start(void)
 
     vfos[active_vfo].radio = DEV_BK;
     vfos[active_vfo].manual = 1u;
-    vfos[active_vfo].mod = MOD_FM;
+    radio_set_mod(MOD_FM);
     vfos[active_vfo].step = 625u; /* округление FC — 6.25 кГц */
     vfos[active_vfo].band = (uint8_t)band_first_of_type(BTYPE_FM) + 1u;
     vfos[active_vfo].f10 = FC_BANDS[0].rep;
@@ -157,6 +159,7 @@ void fc_stop(bool keep_freq)
     }
     bk_fc_stop();
     s_state = FC_OFF;
+    loot_standby();
 
     if (keep_freq && s_stopped != 0u) {
         uint32_t f = round_to_step(s_stopped);
@@ -164,7 +167,7 @@ void fc_stop(bool keep_freq)
         if (idx >= 0) {
             vfos[active_vfo].f10 = f;
             vfos[active_vfo].band = (uint8_t)idx;
-            vfos[active_vfo].mod = band_at((uint8_t)idx)->mod;
+            radio_set_mod(band_at((uint8_t)idx)->mod);
             vfos[active_vfo].step = band_at((uint8_t)idx)->step;
         } else {
             vfos[active_vfo] = s_saved;
@@ -246,6 +249,7 @@ void fc_update(void)
         s_next_poll = now + 100u;
         uint16_t raw = bk_rssi();
         s_rssi = (uint8_t)(raw > 255u ? 255u : raw);
+        (void)loot_hit(s_stopped, MOD_FM, vfos[active_vfo].band, DEV_BK, raw);
         if (raw < 60u) {
             if (s_drop_since == 0u) {
                 s_drop_since = now;
@@ -295,4 +299,18 @@ void fc_update(void)
             enable_scan();
         }
     }
+}
+
+void fc_time_adjust(int dir)
+{
+    s_time_code = (uint8_t)((s_time_code + 4u + (dir > 0 ? 1u : 3u)) % 4u);
+    if (s_state == FC_SCAN) {
+        bk_fc_start(s_time_code, FC_THRESHOLD);
+    }
+}
+
+const char *fc_time_name(void)
+{
+    static const char *const names[4] = { "0.2s", "0.4s", "0.8s", "1.6s" };
+    return names[s_time_code];
 }

@@ -3,6 +3,7 @@
 #include "hal.h"
 #include "led.h"
 #include "radio.h"
+#include "settings.h"
 #include "si4732.h"
 #include "w25q.h"
 
@@ -14,20 +15,45 @@
 #define BK_HIGH 134000000u
 
 #define AUDIO_PIN 6u
-#define SQL_THRESHOLD 15u
+
+/* Шаги и полосы — те же таблицы, что в rt880-fw (10 Гц). */
+#define STEP_COUNT 15u
+static const uint32_t STEPS[STEP_COUNT] = {
+    2u, 5u, 50u, 100u, 250u, 500u, 625u, 833u,
+    900u, 1000u, 1250u, 2500u, 5000u, 10000u, 50000u,
+};
+static const char *const STEP_NAMES[STEP_COUNT] = {
+    "20Hz", "50Hz", "500Hz", "1k",  "2.5k", "5k",   "6.25k", "8.33k",
+    "9k",   "10k",  "12.5k", "25k", "50k",  "100k", "500k",
+};
+static const char *const BW_NAMES[BK_BW_COUNT] = {
+    "6k", "7k", "9k", "10k", "12k", "14k", "17k", "20k", "23k", "26k",
+};
 
 Vfo vfos[2];
 uint8_t active_vfo;
 
 static uint8_t s_ant_mode; /* 0 auto, 1 VHF, 2 UHF, 3 HF */
 static uint8_t s_conn_mode; /* 0 A1 (левый/основной), 1 A2 (средний/КВ) */
+static bool s_bound_280 = true;
 static bool s_audio;
 static bool s_sql_forced;
+static uint8_t s_sql_level = 2u; /* 0 = открыт, 2 = прежний порог 15% */
+static uint8_t s_sql_open_level = 1u;
+static uint8_t s_sql_close_level = 1u;
+static uint8_t s_sql_open_cnt;
+static uint8_t s_sql_close_cnt;
+static bool s_sql_gate = true;
 static uint8_t s_rssi_pct;
 static int16_t s_rssi_dbm;
 static bool s_rssi_valid;
 static bool s_tx;
 static bool s_tx_low;
+static bool s_tx_enable = true;
+static bool s_busy_tx;
+static uint8_t s_tx_time_idx = 2u; /* 60 s, как прежний TOT */
+static uint8_t s_deviation = 130u; /* как SET_DEVIATION в rt880-fw */
+static uint8_t s_mic = 10u;
 static uint32_t s_tx_start;
 
 static SiMode si_mode_of(uint8_t mod)
@@ -72,7 +98,8 @@ static uint16_t auto_filter(uint32_t f10)
     }
     /* На 172.3 МГц сток/железо даёт максимум на 0x10|0x02, выше 280 МГц
      * остаётся только 0x10. */
-    return f10 < ANT_SPLIT_VHF_UHF ? BK_FILTER_VHF : BK_FILTER_UHF;
+    uint32_t split = s_bound_280 ? ANT_SPLIT_VHF_UHF : 24000000u;
+    return f10 < split ? BK_FILTER_VHF : BK_FILTER_UHF;
 }
 
 static uint16_t ant_filter(uint32_t f10)
@@ -115,20 +142,41 @@ static void apply_audio_pin(void)
     set_audio_pin(s_audio);
 }
 
+static uint8_t default_bw(uint8_t mod)
+{
+    return mod == MOD_AM ? 0u : 3u; /* AM — 6 кГц, FM — 10 кГц */
+}
+
+/* Сменить модуляцию и, если она изменилась, вернуть полосу по умолчанию.
+ * Нужно всем путям, которые ставят mod программно (план, скан, FC, меню). */
+static void set_mod(Vfo *v, uint8_t mod)
+{
+    if (v->mod != mod) {
+        v->mod = mod;
+        v->bw = default_bw(mod);
+    }
+}
+
 static void select_band_for_freq(Vfo *v)
 {
     int idx = band_find(v->f10);
     if (idx >= 0) {
         const Band *b = band_at((uint8_t)idx);
         v->band = (uint8_t)idx;
-        v->mod = b->mod;
+        set_mod(v, b->mod);
         v->step = b->step;
     }
 }
 
 /* ─── Передача ──────────────────────────────────────────────────── */
 
-#define TX_TOT_MS 60000u
+#define TX_TIME_COUNT 5u
+static const char *const TX_TIME_NAMES[TX_TIME_COUNT] = {
+    "Off", "30s", "60s", "2m", "5m",
+};
+static const uint32_t TX_TIME_MS[TX_TIME_COUNT] = {
+    0u, 30000u, 60000u, 120000u, 300000u,
+};
 
 /* Заводская TX-калибровка W25Q: general 0x20 Б (маркер 9A 00, резерв на
  * 0x1000), затем 15 записей диапазонов по 0x70. Окна частот — как
@@ -227,12 +275,19 @@ bool radio_tx(bool on)
         return true;
     }
     Vfo *v = &vfos[active_vfo];
-    if (v->radio != DEV_BK || v->mod != MOD_FM) {
+    if (!s_tx_enable || v->radio != DEV_BK || v->mod != MOD_FM) {
         return false;
+    }
+    if (s_busy_tx && radio_squelch_open()) {
+        return false; /* Busy TX: не передавать при открытом шумодаве */
     }
     uint16_t dev;
     uint8_t power;
     tx_read_cal(v->f10, &dev, &power);
+    dev = (uint16_t)(((uint32_t)dev * s_deviation) / 130u);
+    if (!dev) {
+        dev = 1u;
+    }
 
     s_tx = true;
     s_tx_start = millis();
@@ -240,6 +295,8 @@ bool radio_tx(bool on)
     /* Передаём в тот же разъём, что слушаем: A1 — 0x20, A2 — 0x04. */
     uint16_t conn = s_conn_mode ? BK_CONN_B : BK_CONN_A;
     bk_tune(v->f10);
+    bk_apply_af_eq_tx(settings_eq(2u), settings_eq(3u));
+    bk_set_mic(s_mic);
     bk_tx_on(conn, power, dev);
     led_red(true);
     return true;
@@ -252,7 +309,8 @@ bool radio_tx_active(void)
 
 bool radio_tx_tot(void)
 {
-    return s_tx && (uint32_t)(millis() - s_tx_start) >= TX_TOT_MS;
+    uint32_t limit = TX_TIME_MS[s_tx_time_idx];
+    return s_tx && limit && (uint32_t)(millis() - s_tx_start) >= limit;
 }
 
 void radio_tx_power_toggle(void)
@@ -265,6 +323,47 @@ bool radio_tx_power_low(void)
     return s_tx_low;
 }
 
+void radio_tx_power_adjust(int8_t dir)
+{
+    (void)dir;
+    /* LOW ↔ HI, как пункт TX power в rt880-fw. */
+    s_tx_low = !s_tx_low;
+}
+
+bool radio_tx_enabled(void)
+{
+    return s_tx_enable;
+}
+
+void radio_tx_enable_adjust(int8_t dir)
+{
+    (void)dir;
+    s_tx_enable = !s_tx_enable;
+}
+
+const char *radio_tx_time_name(void)
+{
+    return TX_TIME_NAMES[s_tx_time_idx];
+}
+
+void radio_tx_time_adjust(int8_t dir)
+{
+    s_tx_time_idx = (uint8_t)((s_tx_time_idx + TX_TIME_COUNT +
+                               (dir > 0 ? 1u : TX_TIME_COUNT - 1u)) %
+                              TX_TIME_COUNT);
+}
+
+bool radio_busy_tx(void)
+{
+    return s_busy_tx;
+}
+
+void radio_busy_tx_adjust(int8_t dir)
+{
+    (void)dir;
+    s_busy_tx = !s_busy_tx;
+}
+
 void radio_init(void)
 {
     vfos[0].f10 = 10000000u; /* 100.00000 MHz */
@@ -273,6 +372,7 @@ void radio_init(void)
     for (uint8_t i = 0; i < 2; i++) {
         vfos[i].manual = 0u;
         select_band_for_freq(&vfos[i]);
+        vfos[i].bw = default_bw(vfos[i].mod);
         vfos[i].radio = pick_device(vfos[i].f10, vfos[i].mod);
     }
     s_ant_mode = 0u;
@@ -325,6 +425,8 @@ void radio_apply(void)
         } else {
             bk_set_fm();
         }
+        bk_set_bw(v->bw);
+        bk_apply_af_eq_rx(settings_eq(0u), settings_eq(1u));
         bk_tune(v->f10);
     }
     apply_audio_pin();
@@ -337,6 +439,14 @@ void radio_select_vfo(uint8_t index)
     }
     active_vfo = index;
     radio_apply();
+}
+
+/* Программная смена модуляции (план, скан, FC, loot): полоса BK должна
+ * соответствовать новому режиму, но пользовательская настройка BW в рамках
+ * той же модуляции сохраняется. */
+void radio_set_mod(uint8_t mod)
+{
+    set_mod(&vfos[active_vfo], mod);
 }
 
 void radio_set_freq_only(uint32_t f10)
@@ -372,7 +482,7 @@ static void tune_band_index(int index)
     Vfo *v = &vfos[active_vfo];
 
     v->band = (uint8_t)index;
-    v->mod = b->mod;
+    set_mod(v, b->mod);
     v->step = b->step;
     v->f10 = b->start + (b->end - b->start) / 2u;
     v->f10 -= v->f10 % b->step;
@@ -387,9 +497,51 @@ void radio_set_band(int index)
     tune_band_index(index);
 }
 
+static bool band_on_si(int index)
+{
+    const Band *b = band_at((uint8_t)index);
+    uint32_t center = b->start + (b->end - b->start) / 2u;
+    return b->selectable && device_covers(DEV_SI, center);
+}
+
+/* SIDE1/2 на SI листают только диапазоны, которые принимает SI4732:
+ * FMBC -> LW (оборот), а не 2M/BK с чужим шумодавом. */
 void radio_next_band(int dir)
 {
-    tune_band_index(band_next_of_type(vfos[active_vfo].band, dir));
+    int cur = vfos[active_vfo].band;
+    uint32_t key = band_at((uint8_t)cur)->start;
+    int best = -1;
+
+    for (uint8_t i = 0; i < bands_count(); i++) {
+        if ((int)i == cur || !band_on_si((int)i)) {
+            continue;
+        }
+        uint32_t s = band_at(i)->start;
+        if (dir > 0) {
+            if (s > key && (best < 0 || s < band_at((uint8_t)best)->start)) {
+                best = (int)i;
+            }
+        } else {
+            if (s < key && (best < 0 || s > band_at((uint8_t)best)->start)) {
+                best = (int)i;
+            }
+        }
+    }
+    if (best < 0) {
+        for (uint8_t i = 0; i < bands_count(); i++) {
+            if (!band_on_si((int)i)) {
+                continue;
+            }
+            if (best < 0 ||
+                (dir > 0 ? band_at(i)->start < band_at((uint8_t)best)->start
+                         : band_at(i)->start > band_at((uint8_t)best)->start)) {
+                best = (int)i;
+            }
+        }
+    }
+    if (best >= 0) {
+        tune_band_index(best);
+    }
 }
 
 void radio_cycle_type(int dir)
@@ -494,7 +646,32 @@ void radio_update(void)
         return;
     }
     /* У SI4732 шумодава нет — звук всегда открыт (как в rt880-fw). */
-    set_audio_pin(vfos[active_vfo].radio == DEV_SI || radio_squelch_open());
+    if (vfos[active_vfo].radio == DEV_SI) {
+        s_sql_gate = true;
+        s_sql_open_cnt = 0u;
+        s_sql_close_cnt = 0u;
+    } else {
+        bool raw = s_sql_forced || s_sql_level == 0u ||
+                   s_rssi_pct >= (uint8_t)(5u + (uint16_t)s_sql_level * 5u);
+        if (raw) {
+            s_sql_close_cnt = 0u;
+            if (!s_sql_gate) {
+                if (s_sql_open_level == 0u || ++s_sql_open_cnt >= s_sql_open_level) {
+                    s_sql_gate = true;
+                    s_sql_open_cnt = 0u;
+                }
+            }
+        } else {
+            s_sql_open_cnt = 0u;
+            if (s_sql_gate) {
+                if (s_sql_close_level == 0u || ++s_sql_close_cnt >= s_sql_close_level) {
+                    s_sql_gate = false;
+                    s_sql_close_cnt = 0u;
+                }
+            }
+        }
+    }
+    set_audio_pin(vfos[active_vfo].radio == DEV_SI || s_sql_gate);
 }
 
 void radio_audio(bool on)
@@ -513,7 +690,10 @@ bool radio_squelch_open(void)
     if (vfos[active_vfo].radio == DEV_SI) {
         return true;
     }
-    return s_sql_forced || s_rssi_pct >= SQL_THRESHOLD;
+    if (s_sql_forced || s_sql_level == 0u) {
+        return true;
+    }
+    return s_sql_gate;
 }
 
 void radio_squelch_toggle(void)
@@ -597,4 +777,238 @@ void radio_next_receiver(void)
 const Band *radio_band(void)
 {
     return band_at(vfos[active_vfo].band);
+}
+
+/* ─── Параметры меню ─────────────────────────────────────────────── */
+
+static char s_param_buf[8];
+
+static char *put_u8(char *p, uint8_t value)
+{
+    if (value >= 100u) {
+        *p++ = (char)('0' + value / 100u);
+        value = (uint8_t)(value % 100u);
+        *p++ = (char)('0' + value / 10u);
+        *p++ = (char)('0' + value % 10u);
+    } else if (value >= 10u) {
+        *p++ = (char)('0' + value / 10u);
+        *p++ = (char)('0' + value % 10u);
+    } else {
+        *p++ = (char)('0' + value);
+    }
+    *p = 0;
+    return p;
+}
+
+static uint8_t step_index(uint32_t step)
+{
+    uint8_t best = 0u;
+    uint32_t best_diff = 0xFFFFFFFFu;
+
+    for (uint8_t i = 0u; i < STEP_COUNT; i++) {
+        uint32_t diff = step > STEPS[i] ? step - STEPS[i] : STEPS[i] - step;
+        if (!diff) {
+            return i;
+        }
+        if (diff < best_diff) {
+            best_diff = diff;
+            best = i;
+        }
+    }
+    return best;
+}
+
+const char *radio_step_name(void)
+{
+    return STEP_NAMES[step_index(vfos[active_vfo].step)];
+}
+
+void radio_step_adjust(int8_t dir)
+{
+    uint8_t idx = step_index(vfos[active_vfo].step);
+    idx = (uint8_t)((idx + STEP_COUNT + (dir > 0 ? 1u : STEP_COUNT - 1u)) %
+                    STEP_COUNT);
+    vfos[active_vfo].step = STEPS[idx];
+}
+
+const char *radio_filter_name(void)
+{
+    switch (s_ant_mode) {
+    case 1: return "VHF";
+    case 2: return "UHF";
+    case 3: return "HF";
+    default: return "AUTO";
+    }
+}
+
+void radio_filter_adjust(int8_t dir)
+{
+    /* Порядок пункта меню — как FILTER_NAMES в rt880-fw: AUTO/HF/VHF/UHF. */
+    static const uint8_t order[4] = { 0u, 3u, 1u, 2u };
+    uint8_t pos = 0u;
+
+    for (uint8_t i = 0u; i < 4u; i++) {
+        if (order[i] == s_ant_mode) {
+            pos = i;
+            break;
+        }
+    }
+    pos = (uint8_t)((pos + 4u + (dir > 0 ? 1u : 3u)) % 4u);
+    s_ant_mode = order[pos];
+    apply_rf(vfos[active_vfo].f10);
+}
+
+const char *radio_receiver_name(void)
+{
+    Vfo *v = &vfos[active_vfo];
+    if (!v->manual) {
+        return "AUTO";
+    }
+    return v->radio == DEV_SI ? "SI" : "BK";
+}
+
+void radio_receiver_adjust(int8_t dir)
+{
+    (void)dir;
+    radio_next_receiver();
+}
+
+void radio_mod_adjust(int8_t dir)
+{
+    Vfo *v = &vfos[active_vfo];
+    uint8_t mod = (uint8_t)((v->mod + (MOD_WFM + 1u) +
+                             (dir > 0 ? 1u : MOD_WFM)) %
+                            (MOD_WFM + 1u));
+    set_mod(v, mod);
+    radio_apply();
+}
+
+const char *radio_bw_name(void)
+{
+    uint8_t bw = vfos[active_vfo].bw;
+    return BW_NAMES[bw < BK_BW_COUNT ? bw : 0u];
+}
+
+void radio_bw_adjust(int8_t dir)
+{
+    Vfo *v = &vfos[active_vfo];
+    v->bw = (uint8_t)((v->bw + BK_BW_COUNT +
+                       (dir > 0 ? 1u : BK_BW_COUNT - 1u)) % BK_BW_COUNT);
+    if (v->radio == DEV_BK) {
+        bk_set_bw(v->bw);
+    }
+}
+
+uint8_t radio_sql_level(void)
+{
+    return s_sql_level;
+}
+
+void radio_sql_adjust(int8_t dir)
+{
+    int level = (int)s_sql_level + (dir > 0 ? 1 : -1);
+    if (level < 0) {
+        level = 10;
+    } else if (level > 10) {
+        level = 0;
+    }
+    s_sql_level = (uint8_t)level;
+}
+
+const char *radio_gain_name(void)
+{
+    uint8_t index = bk_gain_index();
+    if (!index) {
+        return "AUTO";
+    }
+    char *p = s_param_buf;
+    p = put_u8(p, bk_gain_db(index));
+    *p++ = 'd';
+    *p++ = 'B';
+    *p = 0;
+    return s_param_buf;
+}
+
+void radio_gain_adjust(int8_t dir)
+{
+    uint8_t index = bk_gain_index();
+    index = (uint8_t)((index + BK_GAIN_COUNT +
+                       (dir > 0 ? 1u : BK_GAIN_COUNT - 1u)) % BK_GAIN_COUNT);
+    bk_set_gain(index);
+    Vfo *v = &vfos[active_vfo];
+    if (v->radio == DEV_BK) {
+        if (v->mod == MOD_AM) {
+            bk_set_am();
+        } else {
+            bk_set_fm();
+        }
+        bk_set_bw(v->bw);
+    }
+}
+
+const char *radio_afc_name(void)
+{
+    char *p = s_param_buf;
+    p = put_u8(p, bk_get_afc());
+    *p = 0;
+    return s_param_buf;
+}
+
+void radio_afc_adjust(int8_t dir)
+{
+    uint8_t level = bk_get_afc();
+    level = (uint8_t)((level + (BK_AFC_MAX + 1u) +
+                       (dir > 0 ? 1u : BK_AFC_MAX)) % (BK_AFC_MAX + 1u));
+    bk_set_afc(level);
+}
+
+uint8_t radio_sql_open_level(void) { return s_sql_open_level; }
+void radio_sql_open_adjust(int8_t dir)
+{
+    int v = (int)s_sql_open_level + (dir > 0 ? 1 : -1);
+    if (v < 0) v = 8;
+    if (v > 8) v = 0;
+    s_sql_open_level = (uint8_t)v;
+    s_sql_open_cnt = 0u;
+}
+
+uint8_t radio_sql_close_level(void) { return s_sql_close_level; }
+void radio_sql_close_adjust(int8_t dir)
+{
+    int v = (int)s_sql_close_level + (dir > 0 ? 1 : -1);
+    if (v < 0) v = 4;
+    if (v > 4) v = 0;
+    s_sql_close_level = (uint8_t)v;
+    s_sql_close_cnt = 0u;
+}
+
+const char *radio_bound_name(void) { return s_bound_280 ? "280" : "240"; }
+void radio_bound_adjust(int8_t dir)
+{
+    (void)dir;
+    s_bound_280 = !s_bound_280;
+    apply_rf(vfos[active_vfo].f10);
+}
+
+uint8_t radio_deviation(void) { return s_deviation; }
+void radio_deviation_adjust(int8_t dir)
+{
+    int v = (int)s_deviation + (dir > 0 ? 5 : -5);
+    if (v < 10) v = 256;
+    if (v > 256) v = 10;
+    s_deviation = (uint8_t)v;
+}
+
+uint8_t radio_mic(void) { return s_mic; }
+void radio_mic_adjust(int8_t dir)
+{
+    int v = (int)s_mic + (dir > 0 ? 2 : -2);
+    if (v < 0) v = 32;
+    if (v > 32) v = 0;
+    s_mic = (uint8_t)v;
+}
+
+void radio_apply_af_eq(void)
+{
+    bk_apply_af_eq_rx(settings_eq(0u), settings_eq(1u));
 }

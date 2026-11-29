@@ -20,7 +20,8 @@
 #define REG_7E 0x7Eu
 
 #define REG30_RX 0xBFF1u
-#define REG30_CAL 0x0200u /* промежуточное состояние для импульса, как в s0v4 */
+#define REG30_CAL 0x0200u /* полный сброс тракта для калибровки (RX выключен) */
+#define REG30_VCO_CAL 0x8000u /* импульс только этого бита не гасит RX */
 
 #define AF_FM 1u
 #define AF_AM 7u
@@ -29,6 +30,22 @@ static uint16_t s_filter = BK_RX_ENABLE;
 static uint16_t s_conn;
 static uint16_t s_rf_written = 0xFFFFu;
 static uint16_t s_reg30 = REG30_RX;
+static uint8_t s_gain_index;      /* 0 = AUTO, как AUTO_GAIN_INDEX в rt880-fw */
+static int8_t s_afc_user = -1;    /* -1: уровень по модуляции (FM 8, AM 0) */
+
+/* Таблица фиксированного усиления BK4819 — 1:1 из rt880-fw (GAIN_TABLE). */
+static const uint16_t GAIN_REGS[BK_GAIN_COUNT] = {
+    0x3FFu, 0x3FFu, 0x3F7u, 0x3EFu, 0x3E7u, 0x3E6u, 0x3E5u, 0x3E4u,
+    0x3D3u, 0x3B3u, 0x3C3u, 0x3B2u, 0x3C2u, 0x3B1u, 0x3F0u, 0x3E8u,
+    0x390u, 0x3A0u, 0x368u, 0x360u, 0x348u, 0x2A0u, 0x301u, 0x20Au,
+    0x248u, 0x10Au, 0x201u, 0x109u, 0x200u, 0x001u, 0x100u, 0x000u,
+};
+
+static const uint8_t GAIN_DB[BK_GAIN_COUNT] = {
+    0u,  0u,  3u,  6u,  8u,  11u, 14u, 17u, 20u, 22u, 25u,
+    28u, 31u, 34u, 36u, 39u, 42u, 45u, 48u, 50u, 53u, 56u,
+    59u, 62u, 64u, 67u, 70u, 73u, 76u, 78u, 81u, 84u,
+};
 
 /* Write-through кэш для регистров, которые читаются перед изменением
  * (RMW): экономит медленное бит-банг чтение. */
@@ -152,15 +169,19 @@ static void bk_set_freq(uint32_t f10)
 }
 
 /* AGC/тракт из s0v4 (BK4819_Init + SetAGC). */
-/* AGC как в k1-fw/rt880: REG_7E только режим+индекс, без DC-битов. */
+/* AGC как в k1-fw/rt880: REG_7E только режим+индекс, без DC-битов.
+ * gainIndex 0 — AUTO (REG13 = 0x03DF), иначе — фиксированный из таблицы. */
 static void bk_agc(bool fm)
 {
+    bool auto_gain = s_gain_index == 0u;
+    uint16_t reg13 = auto_gain ? 0x03DFu : GAIN_REGS[s_gain_index];
     uint16_t r = bk_read_reg_cfg(REG_7E);
     r &= (uint16_t)~((1u << 15) | (7u << 12));
-    r |= (uint16_t)(3u << 12); /* фиксированный индекс 3, AGC включён */
+    r |= (uint16_t)(auto_gain ? 0u : (1u << 15));
+    r |= (uint16_t)(3u << 12); /* фиксированный индекс 3 */
     bk_write_reg(REG_7E, r);
 
-    bk_write_reg(0x13, 0x03DFu);
+    bk_write_reg(0x13, reg13);
     bk_write_reg(0x14, fm ? 0x0210u : 0x0000u);
     bk_write_reg(0x49, fm ? 0x2AB2u : 0x1032u);
 }
@@ -257,11 +278,13 @@ bool bk_tune_fast(uint32_t f10)
         return false;
     }
     bk_set_freq(f10);
-    /* Импульс как BK4819_TuneTo(f, true) в s0v4. ВАЖНО: восстановить именно
-     * прежнее значение — bk_write_reg обновляет кэш, и повторная запись
-     * s_reg30 после 0x0200 оставляла тракт выключенным (RSSI = 0 / -160). */
+    /* Импульс только VCO_CALIB, как BK4819_TuneTo(f, false) в rt880-fw:
+     * RX-link/DSP не выключаются, поэтому RSSI валиден уже на короткой
+     * выдержке. ВАЖНО: восстановить именно прежнее значение —
+     * bk_write_reg обновляет кэш, и повторная запись s_reg30 после импульса
+     * оставляла бы тракт в промежуточном состоянии. */
     uint16_t restore = s_reg30;
-    bk_write_reg(REG_30, REG30_CAL);
+    bk_write_reg(REG_30, (uint16_t)(restore & ~REG30_VCO_CAL));
     bk_write_reg(REG_30, restore);
     return true;
 }
@@ -272,12 +295,117 @@ static void bk_set_af(uint8_t af)
     bk_set_reg_bits(0x48, 0x000Fu, 8u); /* AF DAC gain */
 }
 
+/* AFC: level 0..8, 0 — выключен (как BK4819_SetAFC в rt880-fw). Бит 4 —
+ * disable; при уровне 1..8 в битах 11..13 лежит 8-level. */
+static void bk_afc_apply(uint8_t level)
+{
+    if (level > BK_AFC_MAX) {
+        level = BK_AFC_MAX;
+    }
+    if (level) {
+        bk_set_reg_bits(REG_73, (1u << 4) | (7u << 11),
+                        (uint16_t)((8u - level) << 11));
+    } else {
+        bk_set_reg_bits(REG_73, 1u << 4, 1u << 4);
+    }
+}
+
+
+/* AF response (EQ), таблицы 1:1 из rt880-fw/k1-fw. */
+static const uint16_t AF_3K[9] = {
+    0xDA00, 0xE800, 0xF200, 0xFA02, 0xF50B, 0xE61C, 0xDF22, 0xD42D, 0xCC35,
+};
+static const uint16_t AF_300_D1[9] = {
+    0x94A9, 0x935A, 0x920B, 0x91C1, 0x9009, 0x8F90, 0x8F46, 0x8ED8, 0x8D8F,
+};
+static const uint16_t AF_300_D2[9] = {
+    0x2EEE, 0x2EFF, 0x3010, 0x3040, 0x31A9, 0x31F3, 0x31E7, 0x3232, 0x3359,
+};
+
+void bk_apply_af_eq_rx(uint8_t g300, uint8_t g3k)
+{
+    if (g300 > 8u) g300 = 8u;
+    if (g3k > 8u) g3k = 8u;
+    bk_write_reg(0x54, AF_300_D1[g300]);
+    bk_write_reg(0x55, AF_300_D2[g300]);
+    bk_write_reg(0x75, AF_3K[g3k]);
+}
+
+void bk_apply_af_eq_tx(uint8_t g300, uint8_t g3k)
+{
+    if (g300 > 8u) g300 = 8u;
+    if (g3k > 8u) g3k = 8u;
+    bk_write_reg(0x44, AF_300_D1[g300]);
+    bk_write_reg(0x45, AF_300_D2[g300]);
+    if (g3k != 4u) {
+        bk_write_reg(0x74, AF_3K[g3k]);
+    }
+}
+
+void bk_set_mic(uint8_t mic)
+{
+    if (mic > 32u) mic = 32u;
+    bk_write_reg(0x7D, (uint16_t)(0xE940u | mic));
+}
+
+void bk_set_afc(uint8_t level)
+{
+    if (level > BK_AFC_MAX) {
+        level = BK_AFC_MAX;
+    }
+    s_afc_user = (int8_t)level;
+    bk_afc_apply(level);
+}
+
+uint8_t bk_get_afc(void)
+{
+    uint16_t r = bk_read_reg_cfg(REG_73);
+    if (!(r & (1u << 4))) {
+        return (uint8_t)(8u - ((r >> 11) & 7u));
+    }
+    return 0u;
+}
+
+void bk_set_bw(uint8_t bw)
+{
+    static const uint8_t rf[BK_BW_COUNT] = {0, 1, 1, 3, 1, 2, 3, 4, 5, 7};
+    static const uint8_t wb[BK_BW_COUNT] = {0, 0, 1, 2, 1, 2, 2, 3, 4, 6};
+    static const uint8_t af[BK_BW_COUNT] = {1, 2, 0, 3, 0, 0, 7, 6, 5, 4};
+    static const uint8_t bs[BK_BW_COUNT] = {1, 1, 0, 0, 2, 2, 2, 2, 2, 2};
+
+    if (bw >= BK_BW_COUNT) {
+        return;
+    }
+    /* Узкие полосы (<12 кГц) включают boost, как SetFilterBandwidth. */
+    bool boost = bw < 4u;
+    bk_write_reg(REG_43, (uint16_t)((rf[bw] << 12) | (wb[bw] << 9) |
+                                    (af[bw] << 6) | (bs[bw] << 4) |
+                                    (1u << 3) | (boost ? (1u << 2) : 0u)));
+}
+
+void bk_set_gain(uint8_t index)
+{
+    if (index >= BK_GAIN_COUNT) {
+        index = 0u;
+    }
+    s_gain_index = index;
+}
+
+uint8_t bk_gain_index(void)
+{
+    return s_gain_index;
+}
+
+uint8_t bk_gain_db(uint8_t index)
+{
+    return index < BK_GAIN_COUNT ? GAIN_DB[index] : 0u;
+}
+
 void bk_set_fm(void)
 {
     bk_agc(true);
     bk_set_af(AF_FM);
-    /* AFC включён для FM */
-    bk_set_reg_bits(0x73, (1u << 4), 0u);
+    bk_afc_apply(s_afc_user >= 0 ? (uint8_t)s_afc_user : 8u);
     /* 10 кГц, boost; как SetFilterBandwidth(BW_10k) в s0v4 */
     bk_write_reg(REG_43, (3u << 12) | (2u << 9) | (3u << 6) | (2u << 4) |
                              (1u << 3) | (1u << 2));
@@ -287,8 +415,7 @@ void bk_set_am(void)
 {
     bk_agc(false);
     bk_set_af(AF_AM);
-    /* AFC выключен для AM (как SetModulation в s0v4). */
-    bk_set_reg_bits(0x73, (1u << 4), (1u << 4));
+    bk_afc_apply(s_afc_user >= 0 ? (uint8_t)s_afc_user : 0u);
     /* 6 кГц */
     bk_write_reg(REG_43, (7u << 12) | (6u << 9) | (4u << 6) | (2u << 4) |
                              (1u << 3) | (1u << 2));
